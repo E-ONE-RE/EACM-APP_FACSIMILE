@@ -63,7 +63,10 @@ define view entity /EACM/I_FACDETT_BASE
       end                                               as Rata,
       //Importo provvigione
       @Semantics.amount.currencyCode: 'Waerkf'
-      curr_to_decfloat_amount( dp.ziprvf ) * sign.segno as ziprvf
+      case when dp.AnticipoManuale = 'X'
+      then curr_to_decfloat_amount( dp.zimanf ) * sign.segno
+      else curr_to_decfloat_amount( dp.ziprvf ) * sign.segno
+      end                                               as ziprvf
 
 }
 where

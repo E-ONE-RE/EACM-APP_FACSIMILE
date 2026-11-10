@@ -416,21 +416,25 @@ CLASS lhc_PRIM_I_RUN IMPLEMENTATION.
 
       IF <ls_key>-%param-Bldat IS INITIAL.
 
-        lv_error = abap_true.
-
+*        lv_error = abap_true.
+*
+*        APPEND VALUE #(
+*          %cid        = <ls_key>-%cid
+*          %fail-cause = if_abap_behv=>cause-unspecific
+*        ) TO failed-/eacm/prim_i_run.
+*
+*        APPEND VALUE #(
+*          %cid                    = <ls_key>-%cid
+*          %msg                    = new_message_with_text(
+*                                      severity = if_abap_behv_message=>severity-error
+*                                      text     = 'La data documento è obbligatoria' )
+*          %op-%action-onGenerate  = if_abap_behv=>mk-on
+*          %element-Bldat          = if_abap_behv=>mk-on
+*        ) TO reported-/eacm/prim_i_run.
         APPEND VALUE #(
-          %cid        = <ls_key>-%cid
-          %fail-cause = if_abap_behv=>cause-unspecific
-        ) TO failed-/eacm/prim_i_run.
-
-        APPEND VALUE #(
-          %cid                    = <ls_key>-%cid
-          %msg                    = new_message_with_text(
-                                      severity = if_abap_behv_message=>severity-error
-                                      text     = 'La data documento è obbligatoria' )
-          %op-%action-onGenerate  = if_abap_behv=>mk-on
-          %element-Bldat          = if_abap_behv=>mk-on
-        ) TO reported-/eacm/prim_i_run.
+          name = 'BLDAT'
+          range = VALUE #( ( sign = 'I' option = 'EQ' low = cl_abap_context_info=>get_system_date( ) ) )
+        ) TO lhc_prim_i_run=>gt_generate_ranges.
       ELSE.
         APPEND VALUE #(
           name = 'BLDAT'

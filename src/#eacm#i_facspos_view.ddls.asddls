@@ -7,7 +7,8 @@ define view entity /EACM/I_FACSPOS_VIEW
     inner join      /EACM/I_ZPRIM_VIEW as zprim on  facpos.bukrs = zprim.Bukrs
                                                 and facpos.gjahr = zprim.Gjahr
                                                 and facpos.zidfs = zprim.Zidfs
-    left outer join /eacm/zpr08        as zpr   on facpos.zclpr = zpr.zclpr
+    left outer join /eacm/zpr08        as zpr   on  facpos.bukrs = zpr.bukrs
+                                                and facpos.zclpr = zpr.zclpr
 
   association to parent /EACM/I_ZPRIM_VIEW as _Root on  $projection.Bukrs = _Root.Bukrs
                                                     and $projection.Gjahr = _Root.Gjahr

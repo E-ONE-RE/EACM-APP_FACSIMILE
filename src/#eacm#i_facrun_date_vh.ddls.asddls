@@ -2,6 +2,14 @@
 @AccessControl.authorizationCheck: #NOT_REQUIRED
 @EndUserText.label: 'BLDAT default in generazione facsimile'
 @Metadata.ignorePropagatedAnnotations: true
+
+@UI.presentationVariant: [{
+    sortOrder: [{
+        by: 'CalendarDate',
+        direction: #DESC
+    }]
+}]
+
 define view entity /EACM/I_FACRUN_DATE_VH
   as select from I_CalendarDate
 {
@@ -20,4 +28,5 @@ define view entity /EACM/I_FACRUN_DATE_VH
 
 }
 where
-  CalendarDate between dats_add_days( $session.system_date, - 365, 'FAIL' ) and dats_add_days( $session.system_date, 365, 'FAIL' )
+//  CalendarDate between dats_add_days( $session.system_date, - 365, 'FAIL' ) and dats_add_days( $session.system_date, 365, 'FAIL' )
+  CalendarDate between dats_add_days( $session.system_date, - 365, 'FAIL' ) and $session.system_date

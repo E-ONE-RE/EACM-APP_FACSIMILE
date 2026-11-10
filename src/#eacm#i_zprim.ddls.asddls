@@ -78,18 +78,18 @@ define root view entity /EACM/I_ZPRIM
       hdr.bldat                                                         as Bldat,
 
       case
-        when hdr.bldat = '00000000' then ''
+        when hdr.budat = '00000000' then ''
         else cast(
           concat(
             concat(
-              substring( cast( hdr.bldat as abap.char(8) ), 7, 2 ),
+              substring( cast( hdr.budat as abap.char(8) ), 7, 2 ),
               '/'
             ),
             concat(
-              substring( cast( hdr.bldat as abap.char(8) ), 5, 2 ),
+              substring( cast( hdr.budat as abap.char(8) ), 5, 2 ),
               concat(
                 '/',
-                substring( cast( hdr.bldat as abap.char(8) ), 1, 4 )
+                substring( cast( hdr.budat as abap.char(8) ), 1, 4 )
               )
             )
           ) as abap.char(10)

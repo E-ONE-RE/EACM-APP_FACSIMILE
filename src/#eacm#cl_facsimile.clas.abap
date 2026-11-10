@@ -590,6 +590,20 @@ CLASS /eacm/cl_facsimile IMPLEMENTATION.
         INTO ( @ls_prim_run-zimprv, @ls_prim_run-zimprvsf ).
       ENDIF.
 
+      IF ls_prim_run-zimprv = 0.
+        CONTINUE.
+      ENDIF.
+      IF ls_prim_run-zimprv < 0.
+        SELECT SINGLE FROM /eacm/zpr01
+        FIELDS COUNT( * )
+        WHERE bukrs = @ls_prv_nosplit-Bukrs
+        AND zfacneg = @abap_false.
+        IF sy-subrc = 0.
+          "facsimile negativo non permesso
+          CONTINUE.
+        ENDIF.
+      ENDIF.
+
       ls_prim_run-zwaer = ls_prv_nosplit-zwaer. "Valuta Società
       ls_prim_run-zanticipo = ls_prv_nosplit-Anticipo.
       ls_prim_run-run_status = 'PROGRESS'.
@@ -723,6 +737,20 @@ CLASS /eacm/cl_facsimile IMPLEMENTATION.
         AND zwaer = @ls_prv_split-zwaer
         AND Anticipo = @ls_prv_split-Anticipo
         INTO ( @ls_prim_run-zimprv, @ls_prim_run-zimprvsf ).
+      ENDIF.
+
+      IF ls_prim_run-zimprv = 0.
+        CONTINUE.
+      ENDIF.
+      IF ls_prim_run-zimprv < 0.
+        SELECT SINGLE FROM /eacm/zpr01
+        FIELDS COUNT( * )
+        WHERE bukrs = @ls_prv_split-Bukrs
+        AND zfacneg = @abap_false.
+        IF sy-subrc = 0.
+          "facsimile negativo non permesso
+          CONTINUE.
+        ENDIF.
       ENDIF.
 
       ls_prim_run-zwaer = ls_prv_split-zwaer. "Valuta Società
@@ -1434,7 +1462,7 @@ CLASS /eacm/cl_facsimile IMPLEMENTATION.
 
           "Nel minimo garantito se devo dargli qualcosa faccio il conguaglio altrimenti no
           IF ls_newfacpos-ziprv < 0.
-            "se è negativo non devo fare niete. Devo metterlo anche se a zero
+            "se è negativo non devo fare niente. Devo metterlo anche se a zero
             "perchè se non c'è la voce di conguaglio non viene chiuso il minimo garantito sul contratto
             ls_newfacpos-ziprv = ls_faccomm-ziprv = 0.
           ENDIF.

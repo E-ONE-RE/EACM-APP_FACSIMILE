@@ -4,5 +4,6 @@ with hierarchy;
 
 define behavior for /EACM/FACRUN_A_PARAM with control
 {
-field ( mandatory:execute ) Zamcf, Bldat;
+//field ( mandatory:execute ) Zamcf, Bldat;
+field ( mandatory:execute ) Zamcf;
 }
