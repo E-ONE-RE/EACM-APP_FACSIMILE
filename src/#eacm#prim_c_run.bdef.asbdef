@@ -8,4 +8,5 @@ define behavior for /EACM/PRIM_C_RUN //alias <alias_name>
   use delete;
   use action onSave;
   use action onGenerate;
+  use action onGenerateBackground;
 }

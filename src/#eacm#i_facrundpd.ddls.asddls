@@ -30,6 +30,7 @@ define view entity /EACM/I_facrunDPd
       and dp.posnr = run.posnr
       and dp.zcdaz = run.zcdaz
       and dp.zidag = run.zidag
+      and dp.zidrg = run.zidrg
 
     inner join /eacm/zpraa as zpraa
       on dp.zcdaz = zpraa.zcdaz

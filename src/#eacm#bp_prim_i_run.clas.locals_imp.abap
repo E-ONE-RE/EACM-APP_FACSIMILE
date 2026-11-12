@@ -58,6 +58,8 @@ CLASS lhc_PRIM_I_RUN DEFINITION INHERITING FROM cl_abap_behavior_handler.
       IMPORTING keys FOR ACTION /eacm/prim_i_run~onSave RESULT result.
     METHODS onGenerate FOR MODIFY
       IMPORTING keys FOR ACTION /eacm/prim_i_run~onGenerate.
+    METHODS onGenerateBackground FOR MODIFY
+       keys FOR ACTION /eacm/prim_i_run~onGenerateBackground.
 
     METHODS verificaIntervallo IMPORTING i_competenza        TYPE /eacm/zprim-zamcf
                                RETURNING VALUE(r_successful) TYPE abap_bool.
@@ -491,6 +493,178 @@ CLASS lhc_PRIM_I_RUN IMPLEMENTATION.
     ENDIF.
 
     lhc_prim_i_run=>gv_action = 'GENERATE'.
+
+    DATA lv_lock_id TYPE /eacm/facgenlock-lock_id
+         VALUE 'FACSIMILE'.
+
+    TRY.
+        DATA(lo_lock) =
+          cl_abap_lock_object_factory=>get_instance(
+            iv_name = '/EACM/E_FACGEN'
+          ).
+
+        lo_lock->enqueue(
+          it_parameter = VALUE #(
+            ( name  = 'LOCK_ID'
+              value = REF #( lv_lock_id ) )
+          )
+        ).
+
+      CATCH cx_abap_foreign_lock INTO DATA(lx_foreign).
+*        "Il job risulterà fallito e sarà visibile nel monitor
+*        RAISE SHORTDUMP lx_foreign.
+        LOOP AT keys ASSIGNING FIELD-SYMBOL(<ls_lock_key>).
+
+          APPEND VALUE #(
+            %cid        = <ls_lock_key>-%cid
+            %fail-cause = if_abap_behv=>cause-unspecific
+          ) TO failed-/eacm/prim_i_run.
+
+          APPEND VALUE #(
+            %cid = <ls_lock_key>-%cid
+            %op-%action-onGenerate = if_abap_behv=>mk-on
+            %msg = new_message_with_text(
+              severity = if_abap_behv_message=>severity-error
+              text = |Generazione già in corso dall'utente { lx_foreign->user_name }|
+            )
+          ) TO reported-/eacm/prim_i_run.
+
+        ENDLOOP.
+
+        RETURN.
+      CATCH cx_abap_lock_failure INTO DATA(lx_lock).
+        RAISE SHORTDUMP lx_lock.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD onGenerateBackground.
+
+    CLEAR lhc_prim_i_run=>gt_generate_ranges.
+
+    READ TABLE keys INDEX 1
+      ASSIGNING FIELD-SYMBOL(<ls_key>).
+
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
+
+    DATA(ls_param) = <ls_key>-%param.
+
+    "La competenza rimane obbligatoria
+    IF ls_param-Zamcf IS INITIAL.
+
+      APPEND VALUE #(
+        %cid        = <ls_key>-%cid
+        %fail-cause = if_abap_behv=>cause-unspecific
+      ) TO failed-/eacm/prim_i_run.
+
+      APPEND VALUE #(
+        %cid = <ls_key>-%cid
+        %msg = new_message_with_text(
+          severity = if_abap_behv_message=>severity-error
+          text     = 'La competenza facsimile è obbligatoria'
+        )
+        %op-%action-onGenerateBackground = if_abap_behv=>mk-on
+        %element-Zamcf                   = if_abap_behv=>mk-on
+      ) TO reported-/eacm/prim_i_run.
+
+      RETURN.
+
+    ENDIF.
+
+    APPEND VALUE #(
+      name  = 'ZAMCF'
+      range = VALUE #(
+        ( sign   = 'I'
+          option = 'EQ'
+          low    = ls_param-Zamcf )
+      )
+    ) TO lhc_prim_i_run=>gt_generate_ranges.
+
+    "Se BLDAT non è compilata usa la data di sistema,
+    "coerentemente con l'attuale onGenerate
+    DATA(lv_bldat) = COND bldat(
+      WHEN ls_param-Bldat IS INITIAL
+        THEN cl_abap_context_info=>get_system_date( )
+      ELSE ls_param-Bldat
+    ).
+
+    APPEND VALUE #(
+      name  = 'BLDAT'
+      range = VALUE #(
+        ( sign   = 'I'
+          option = 'EQ'
+          low    = lv_bldat )
+      )
+    ) TO lhc_prim_i_run=>gt_generate_ranges.
+
+    IF ls_param-Bukrs IS NOT INITIAL.
+      APPEND VALUE #(
+        name  = 'BUKRS'
+        range = VALUE #(
+          ( sign   = 'I'
+            option = 'EQ'
+            low    = ls_param-Bukrs )
+        )
+      ) TO lhc_prim_i_run=>gt_generate_ranges.
+    ENDIF.
+
+    IF ls_param-Vkorg IS NOT INITIAL.
+      APPEND VALUE #(
+        name  = 'VKORG'
+        range = VALUE #(
+          ( sign   = 'I'
+            option = 'EQ'
+            low    = ls_param-Vkorg )
+        )
+      ) TO lhc_prim_i_run=>gt_generate_ranges.
+    ENDIF.
+
+    IF ls_param-Vtweg IS NOT INITIAL.
+      APPEND VALUE #(
+        name  = 'VTWEG'
+        range = VALUE #(
+          ( sign   = 'I'
+            option = 'EQ'
+            low    = ls_param-Vtweg )
+        )
+      ) TO lhc_prim_i_run=>gt_generate_ranges.
+    ENDIF.
+
+    IF ls_param-Zclpr IS NOT INITIAL.
+      APPEND VALUE #(
+        name  = 'ZCLPR'
+        range = VALUE #(
+          ( sign   = 'I'
+            option = 'EQ'
+            low    = ls_param-Zclpr )
+        )
+      ) TO lhc_prim_i_run=>gt_generate_ranges.
+    ENDIF.
+
+    IF ls_param-Zcdaz IS NOT INITIAL.
+      APPEND VALUE #(
+        name  = 'ZCDAZ'
+        range = VALUE #(
+          ( sign   = 'I'
+            option = 'EQ'
+            low    = ls_param-Zcdaz )
+        )
+      ) TO lhc_prim_i_run=>gt_generate_ranges.
+    ENDIF.
+
+    "Il saver riconoscerà questa modalità
+    lhc_prim_i_run=>gv_action = 'GEN_BG'.
+
+    APPEND VALUE #(
+      %cid = <ls_key>-%cid
+      %msg = new_message_with_text(
+        severity = if_abap_behv_message=>severity-information
+        text     = 'La generazione dei facsimili verrà avviata in background'
+      )
+      %op-%action-onGenerateBackground = if_abap_behv=>mk-on
+    ) TO reported-/eacm/prim_i_run.
 
   ENDMETHOD.
 
@@ -963,6 +1137,59 @@ CLASS lsc_PRIM_I_RUN IMPLEMENTATION.
             DELETE FROM /eacm/facdp_run WHERE run_uuid = @ls_delete-run_uuid.
 
           ENDLOOP.
+
+        WHEN 'GEN_BG'.
+
+          DATA lt_generate_job_params
+            TYPE cl_apj_rt_api=>tt_job_parameter_value.
+
+          LOOP AT lhc_prim_i_run=>gt_generate_ranges
+            INTO DATA(ls_generate_range_pair).
+
+            APPEND VALUE #(
+              name = |P_{ ls_generate_range_pair-name }|
+              t_value = VALUE #(
+                FOR ls_generate_range
+                IN ls_generate_range_pair-range
+                (
+                  sign   = ls_generate_range-sign
+                  option = ls_generate_range-option
+                  low    = ls_generate_range-low
+                  high   = ls_generate_range-high
+                )
+              )
+            ) TO lt_generate_job_params.
+
+          ENDLOOP.
+
+          GET TIME STAMP FIELD DATA(lv_generate_now).
+
+          DATA(ls_generate_start_info) =
+            VALUE cl_apj_rt_api=>ty_start_info(
+              timestamp = cl_abap_tstmp=>add_to_short(
+                tstmp = lv_generate_now
+                secs  = 5
+              )
+            ).
+
+          TRY.
+
+              cl_apj_rt_api=>schedule_job(
+                EXPORTING
+                  iv_job_template_name   = '/EACM/TMPL_FAC_GENERATE'
+                  iv_job_text            =
+                    |Generazione facsimili { lv_generate_now }|
+                  is_start_info          = ls_generate_start_info
+                  it_job_parameter_value = lt_generate_job_params
+              ).
+
+            CATCH cx_apj_rt INTO DATA(lx_generate_apj).
+
+              "Da sostituire preferibilmente con una tabella di log
+              DATA(lv_generate_error) =
+                lx_generate_apj->get_text( ).
+
+          ENDTRY.
       ENDCASE.
 
 
@@ -971,7 +1198,7 @@ CLASS lsc_PRIM_I_RUN IMPLEMENTATION.
       MODIFY /eacm/facrun_act FROM @(
         VALUE #( created_by = lv_crdby  action = lhc_PRIM_I_RUN=>gv_action )
       ).
-      CLEAR lhc_PRIM_I_RUN=>gv_action.
+          CLEAR lhc_PRIM_I_RUN=>gv_action.
 **********************************************************************
     ENDIF.
 
@@ -999,6 +1226,10 @@ CLASS lsc_PRIM_I_RUN IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD cleanup_finalize.
+
+    CLEAR lhc_prim_i_run=>gt_generate_ranges.
+    CLEAR lhc_prim_i_run=>gv_action.
+
   ENDMETHOD.
 
 

@@ -17,7 +17,7 @@ authorization master ( instance )
 
   action onSave result [1] $self;
   static action ( authorization : global ) onGenerate deep parameter /EACM/FACRUN_A_PARAM;
-
+  static action ( authorization : global ) onGenerateBackground deep parameter /EACM/FACRUN_A_PARAM;
 }
 
 define behavior for /EACM/FACIVA_I_RUN //alias <alias_name>

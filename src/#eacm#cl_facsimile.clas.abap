@@ -131,6 +131,20 @@ CLASS /eacm/cl_facsimile DEFINITION
         i_bukrs          TYPE bukrs
       RETURNING
         VALUE(e_country) TYPE /eacm/zzage.
+
+    DATA mt_zpr06
+      TYPE SORTED TABLE OF /eacm/zpr06
+      WITH NON-UNIQUE KEY bukrs ztpag zcdaz.
+
+    METHODS load_periodicity_cache.
+
+    METHODS is_period_enabled
+      IMPORTING
+        is_zpr06          TYPE /eacm/zpr06
+        iv_anticipo       TYPE abap_bool
+      RETURNING
+        VALUE(rv_enabled) TYPE abap_bool.
+
 ENDCLASS.
 
 
@@ -142,6 +156,7 @@ CLASS /eacm/cl_facsimile IMPLEMENTATION.
 
     "cancello le tabelle di persistenza dell'elaborazione
     delete_persistence_run( ).
+    load_periodicity_cache( ).
     "estrazione DP e blocco
     get_lock_dp( ).
     get_country_code(  ).
@@ -183,7 +198,6 @@ CLASS /eacm/cl_facsimile IMPLEMENTATION.
     DELETE FROM /eacm/facdp_run.                        "#EC CI_NOWHERE
     DELETE FROM /eacm/zprar_run.                        "#EC CI_NOWHERE
     DELETE FROM /eacm/maxena_run.                       "#EC CI_NOWHERE
-    DELETE FROM /eacm/maxena_run.                       "#EC CI_NOWHERE
 
   ENDMETHOD.
 
@@ -222,78 +236,116 @@ CLASS /eacm/cl_facsimile IMPLEMENTATION.
 
 
   METHOD check_periodicity.
+*    e_ok = abap_false.
+*
+*    SELECT SINGLE @abap_true
+*      FROM /eacm/zpr06
+*      WHERE bukrs = @i_dp-Bukrs
+*        AND ztpag = @i_dp-ztpag
+*        AND zcdaz = @i_dp-zcdaz
+*        AND ( CASE
+*            WHEN @i_dp-Anticipo = @abap_false AND @gv_competence+4(2) = '01' THEN zpm01
+*            WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '02' THEN zpm02
+*            WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '03' THEN zpm03
+*            WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '04' THEN zpm04
+*            WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '05' THEN zpm05
+*            WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '06' THEN zpm06
+*            WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '07' THEN zpm07
+*            WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '08' THEN zpm08
+*            WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '09' THEN zpm09
+*            WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '10' THEN zpm10
+*            WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '11' THEN zpm11
+*            WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '12' THEN zpm12
+*
+*
+*            WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '01' THEN zam01
+*            WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '02' THEN zam02
+*            WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '03' THEN zam03
+*            WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '04' THEN zam04
+*            WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '05' THEN zam05
+*            WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '06' THEN zam06
+*            WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '07' THEN zam07
+*            WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '08' THEN zam08
+*            WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '09' THEN zam09
+*            WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '10' THEN zam10
+*            WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '11' THEN zam11
+*            WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '12' THEN zam12
+*        END = @abap_true )
+*        INTO @e_ok.
+*    IF sy-subrc NE 0.
+*      SELECT SINGLE @abap_true
+*        FROM /eacm/zpr06
+*        WHERE bukrs = @i_dp-Bukrs
+*          AND ztpag = @i_dp-ztpag
+*          AND ( CASE
+*              WHEN @i_dp-Anticipo = @abap_false AND @gv_competence+4(2) = '01' THEN zpm01
+*              WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '02' THEN zpm02
+*              WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '03' THEN zpm03
+*              WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '04' THEN zpm04
+*              WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '05' THEN zpm05
+*              WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '06' THEN zpm06
+*              WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '07' THEN zpm07
+*              WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '08' THEN zpm08
+*              WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '09' THEN zpm09
+*              WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '10' THEN zpm10
+*              WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '11' THEN zpm11
+*              WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '12' THEN zpm12
+*
+*
+*              WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '01' THEN zam01
+*              WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '02' THEN zam02
+*              WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '03' THEN zam03
+*              WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '04' THEN zam04
+*              WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '05' THEN zam05
+*              WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '06' THEN zam06
+*              WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '07' THEN zam07
+*              WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '08' THEN zam08
+*              WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '09' THEN zam09
+*              WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '10' THEN zam10
+*              WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '11' THEN zam11
+*              WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '12' THEN zam12
+*          END = @abap_true )
+*          INTO @e_ok.
+*    ENDIF.
+
     e_ok = abap_false.
 
-    SELECT SINGLE @abap_true
-      FROM /eacm/zpr06
-      WHERE bukrs = @i_dp-Bukrs
-        AND ztpag = @i_dp-ztpag
-        AND zcdaz = @i_dp-zcdaz
-        AND ( CASE
-            WHEN @i_dp-Anticipo = @abap_false AND @gv_competence+4(2) = '01' THEN zpm01
-            WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '02' THEN zpm02
-            WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '03' THEN zpm03
-            WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '04' THEN zpm04
-            WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '05' THEN zpm05
-            WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '06' THEN zpm06
-            WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '07' THEN zpm07
-            WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '08' THEN zpm08
-            WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '09' THEN zpm09
-            WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '10' THEN zpm10
-            WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '11' THEN zpm11
-            WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '12' THEN zpm12
+    "Prima cerca la parametrizzazione specifica dell'agente
+    LOOP AT mt_zpr06
+      ASSIGNING FIELD-SYMBOL(<ls_zpr06>)
+      WHERE bukrs = i_dp-bukrs
+        AND ztpag = i_dp-ztpag
+        AND zcdaz = i_dp-zcdaz.
 
+      IF is_period_enabled(
+           is_zpr06    = <ls_zpr06>
+           iv_anticipo = i_dp-anticipo
+         ) = abap_true.
 
-            WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '01' THEN zam01
-            WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '02' THEN zam02
-            WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '03' THEN zam03
-            WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '04' THEN zam04
-            WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '05' THEN zam05
-            WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '06' THEN zam06
-            WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '07' THEN zam07
-            WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '08' THEN zam08
-            WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '09' THEN zam09
-            WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '10' THEN zam10
-            WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '11' THEN zam11
-            WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '12' THEN zam12
-        END = @abap_true )
-        INTO @e_ok.
-    IF sy-subrc NE 0.
-      SELECT SINGLE @abap_true
-        FROM /eacm/zpr06
-        WHERE bukrs = @i_dp-Bukrs
-          AND ztpag = @i_dp-ztpag
-          AND ( CASE
-              WHEN @i_dp-Anticipo = @abap_false AND @gv_competence+4(2) = '01' THEN zpm01
-              WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '02' THEN zpm02
-              WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '03' THEN zpm03
-              WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '04' THEN zpm04
-              WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '05' THEN zpm05
-              WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '06' THEN zpm06
-              WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '07' THEN zpm07
-              WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '08' THEN zpm08
-              WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '09' THEN zpm09
-              WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '10' THEN zpm10
-              WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '11' THEN zpm11
-              WHEN @i_dp-Anticipo = @space AND @gv_competence+4(2) = '12' THEN zpm12
+        e_ok = abap_true.
+        RETURN.
 
+      ENDIF.
 
-              WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '01' THEN zam01
-              WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '02' THEN zam02
-              WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '03' THEN zam03
-              WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '04' THEN zam04
-              WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '05' THEN zam05
-              WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '06' THEN zam06
-              WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '07' THEN zam07
-              WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '08' THEN zam08
-              WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '09' THEN zam09
-              WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '10' THEN zam10
-              WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '11' THEN zam11
-              WHEN @i_dp-Anticipo = @abap_true AND @gv_competence+4(2) = '12' THEN zam12
-          END = @abap_true )
-          INTO @e_ok.
-    ENDIF.
+    ENDLOOP.
 
+    "Fallback, equivalente alla seconda SELECT senza ZCDAZ
+    LOOP AT mt_zpr06
+      ASSIGNING <ls_zpr06>
+      WHERE bukrs = i_dp-bukrs
+        AND ztpag = i_dp-ztpag.
+
+      IF is_period_enabled(
+           is_zpr06    = <ls_zpr06>
+           iv_anticipo = i_dp-anticipo
+         ) = abap_true.
+
+        e_ok = abap_true.
+        RETURN.
+
+      ENDIF.
+
+    ENDLOOP.
 
   ENDMETHOD.
 
@@ -2473,4 +2525,39 @@ CLASS /eacm/cl_facsimile IMPLEMENTATION.
       ENDIF.
     ENDIF.
   ENDMETHOD.
+
+  METHOD is_period_enabled.
+
+    DATA(lv_month) = gv_competence+4(2).
+
+    DATA(lv_component) = COND string(
+      WHEN iv_anticipo = abap_true
+        THEN |ZAM{ lv_month }|
+      ELSE |ZPM{ lv_month }|
+    ).
+
+    ASSIGN COMPONENT lv_component
+      OF STRUCTURE is_zpr06
+      TO FIELD-SYMBOL(<lv_period_flag>).
+
+    IF sy-subrc <> 0.
+      rv_enabled = abap_false.
+      RETURN.
+    ENDIF.
+
+    rv_enabled = xsdbool(
+      <lv_period_flag> = abap_true
+    ).
+
+  ENDMETHOD.
+
+  METHOD load_periodicity_cache.
+    CLEAR mt_zpr06.
+
+    SELECT *
+      FROM /eacm/zpr06
+      WHERE bukrs IN @gr_bukrs
+      INTO TABLE @mt_zpr06.
+  ENDMETHOD.
+
 ENDCLASS.

@@ -1,0 +1,35 @@
+{
+  "formatVersion": "1",
+  "header": {
+    "description": "Generazione facsimili in background",
+    "originalLanguage": "en",
+    "abapLanguageVersion": "cloudDevelopment"
+  },
+  "generalInformation": {
+    "className": "/EACM/CL_FAC_GENERATE_JOB"
+  },
+  "parameters": [
+    {
+      "name": "P_BLDAT"
+    },
+    {
+      "name": "P_BUKRS"
+    },
+    {
+      "name": "P_VKORG"
+    },
+    {
+      "name": "P_VTWEG"
+    },
+    {
+      "name": "P_ZAMCF",
+      "mandatory": true
+    },
+    {
+      "name": "P_ZCDAZ"
+    },
+    {
+      "name": "P_ZCLPR"
+    }
+  ]
+}
