@@ -13,12 +13,38 @@ ENDCLASS.
 
 
 
-CLASS /eacm/cl_faciva_filling IMPLEMENTATION.
+CLASS /EACM/CL_FACIVA_FILLING IMPLEMENTATION.
+
 
   METHOD if_apj_rt_run~execute.
     carica_faciva( ).
     carica_clienti( ).
   ENDMETHOD.
+
+
+  METHOD carica_clienti.
+
+    SELECT FROM /eacm/prdo AS do
+    INNER JOIN /eacm/zzbsctrans AS tran
+    ON do~belnr = tran~belnr
+    AND do~gjahr = tran~gjahr
+    FIELDS do~gjahr, do~belnr, tran~kunnr
+    WHERE kunrg = @space
+    INTO TABLE @DATA(lt_do).
+
+    SORT lt_do BY gjahr belnr.
+    DELETE ADJACENT DUPLICATES FROM lt_do COMPARING gjahr belnr.
+    LOOP AT lt_do INTO DATA(ls_do).
+
+      UPDATE /eacm/prdo
+      SET kunrg = @ls_do-kunnr,
+        knrza = @ls_do-kunnr
+        WHERE belnr = @ls_do-belnr
+        AND gjahr = @ls_do-gjahr.
+    ENDLOOP.
+
+  ENDMETHOD.
+
 
   METHOD carica_faciva.
 
@@ -75,28 +101,4 @@ CLASS /eacm/cl_faciva_filling IMPLEMENTATION.
     ENDLOOP.
 
   ENDMETHOD.
-
-  METHOD carica_clienti.
-
-    SELECT FROM /eacm/prdo AS do
-    INNER JOIN /eacm/zzbsctrans AS tran
-    ON do~belnr = tran~belnr
-    AND do~gjahr = tran~gjahr
-    FIELDS do~gjahr, do~belnr, tran~kunnr
-    WHERE kunrg = @space
-    INTO TABLE @DATA(lt_do).
-
-    SORT lt_do BY gjahr belnr.
-    DELETE ADJACENT DUPLICATES FROM lt_do COMPARING gjahr belnr.
-    LOOP AT lt_do INTO DATA(ls_do).
-
-      UPDATE /eacm/prdo
-      SET kunrg = @ls_do-kunnr,
-        knrza = @ls_do-kunnr
-        WHERE belnr = @ls_do-belnr
-        AND gjahr = @ls_do-gjahr.
-    ENDLOOP.
-
-  ENDMETHOD.
-
 ENDCLASS.

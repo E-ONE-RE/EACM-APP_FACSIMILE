@@ -60,7 +60,9 @@ CLASS /eacm/cl_fac_mail_builder DEFINITION
 ENDCLASS.
 
 
-CLASS /eacm/cl_fac_mail_builder IMPLEMENTATION.
+
+CLASS /EACM/CL_FAC_MAIL_BUILDER IMPLEMENTATION.
+
 
   METHOD build_message.
 
@@ -138,6 +140,7 @@ CLASS /eacm/cl_fac_mail_builder IMPLEMENTATION.
 
   ENDMETHOD.
 
+
   METHOD replace_date_tokens.
 
     DATA lv_invoice_date_text TYPE string.
@@ -165,6 +168,7 @@ CLASS /eacm/cl_fac_mail_builder IMPLEMENTATION.
 
   ENDMETHOD.
 
+
   METHOD get_template_defaults.
 
     DATA(lv_newline) = cl_abap_char_utilities=>newline.
@@ -182,5 +186,4 @@ CLASS /eacm/cl_fac_mail_builder IMPLEMENTATION.
      && |C/HRR1-IG - Coordinamento Agenti|.
 
   ENDMETHOD.
-
 ENDCLASS.

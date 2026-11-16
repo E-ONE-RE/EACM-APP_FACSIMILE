@@ -28,7 +28,10 @@ CLASS /eacm/cl_fac_generate_job DEFINITION
 
 ENDCLASS.
 
-CLASS /eacm/cl_fac_generate_job IMPLEMENTATION.
+
+
+CLASS /EACM/CL_FAC_GENERATE_JOB IMPLEMENTATION.
+
 
   METHOD build_ranges.
 
@@ -227,5 +230,4 @@ CLASS /eacm/cl_fac_generate_job IMPLEMENTATION.
     ENDTRY.
 
   ENDMETHOD.
-
 ENDCLASS.

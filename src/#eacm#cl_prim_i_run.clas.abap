@@ -11,7 +11,9 @@ CLASS /eacm/cl_prim_i_run DEFINITION
   PRIVATE SECTION.
 ENDCLASS.
 
-CLASS /eacm/cl_prim_i_run IMPLEMENTATION.
+
+
+CLASS /EACM/CL_PRIM_I_RUN IMPLEMENTATION.
 
 
   METHOD if_rap_query_provider~select.

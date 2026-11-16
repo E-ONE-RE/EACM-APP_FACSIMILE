@@ -212,7 +212,10 @@ CLASS /eacm/f65_job DEFINITION
 ENDCLASS.
 
 
-CLASS /eacm/f65_job IMPLEMENTATION.
+
+CLASS /EACM/F65_JOB IMPLEMENTATION.
+
+
   METHOD if_apj_rt_run~execute.
     run( ).
     " TODO: dopo la configurazione dell'oggetto log, richiamare:
@@ -222,6 +225,7 @@ CLASS /eacm/f65_job IMPLEMENTATION.
     " Gestire saved = abap_false secondo la politica di errore del job.
     " Per schedulare servono anche Job Catalog Entry e Job Template.
   ENDMETHOD.
+
 
   METHOD run.
     CLEAR mt_log.
@@ -239,6 +243,7 @@ CLASS /eacm/f65_job IMPLEMENTATION.
     add_log( iv_step = 'END' iv_severity = severity-info
              iv_message = `Fine esecuzione; verificare gli esiti nel log` ).
   ENDMETHOD.
+
 
   METHOD run_manual.
     CLEAR mt_log.
@@ -267,6 +272,7 @@ CLASS /eacm/f65_job IMPLEMENTATION.
     process_facsimile( facsimiles[ 1 ] ).
   ENDMETHOD.
 
+
   METHOD extract_facsimiles.
     " TODO: selezionare non contabilizzati e contabilizzati con sblocco da riprendere.
     " In manuale filtrare per ID, mantenendo controlli e autorizzazioni.
@@ -294,6 +300,7 @@ CLASS /eacm/f65_job IMPLEMENTATION.
     INTO CORRESPONDING FIELDS OF TABLE @rt_facsimiles.
 
   ENDMETHOD.
+
 
   METHOD process_facsimile.
 
@@ -366,6 +373,7 @@ CLASS /eacm/f65_job IMPLEMENTATION.
              iv_message = `Bozza: logica applicativa non implementata` ).
   ENDMETHOD.
 
+
   METHOD lock_facsimile.
     " TODO: lock applicativo; TRUE esclusivamente se acquisito.
 
@@ -434,6 +442,7 @@ CLASS /eacm/f65_job IMPLEMENTATION.
 
   ENDMETHOD.
 
+
   METHOD unlock_facsimile.
     " TODO: rilascio del lock acquisito dalla presente elaborazione.
 
@@ -462,7 +471,6 @@ CLASS /eacm/f65_job IMPLEMENTATION.
         ).
     ENDTRY.
   ENDMETHOD.
-
 
 
   METHOD find_accounting_match.
@@ -535,11 +543,11 @@ CLASS /eacm/f65_job IMPLEMENTATION.
 
   ENDMETHOD.
 
+
   METHOD read_period_facsimiles.
     " TODO: recuperare facsimili correlati e importi gia' attribuiti.
     " Definire la cardinalita' fattura/facsimili e la gestione per gruppo.
   ENDMETHOD.
-
 
 
   METHOD create_transfer_posting.
@@ -636,10 +644,12 @@ CLASS /eacm/f65_job IMPLEMENTATION.
 
   ENDMETHOD.
 
+
   METHOD unblock_matched_document.
     " TODO: rimuovere il blocco tramite API supportata, verificando l'esito.
     " Distinguere documento gia' sbloccato e blocchi non rimovibili dal processo.
   ENDMETHOD.
+
 
   METHOD update_facsimile.
     " TODO: salvare societa'/esercizio/documento del giroconto e stato sblocco.
@@ -692,9 +702,11 @@ CLASS /eacm/f65_job IMPLEMENTATION.
       message      = iv_message ) TO mt_log.
   ENDMETHOD.
 
+
   METHOD get_log.
     rt_log = mt_log.
   ENDMETHOD.
+
 
   METHOD save_application_log.
     rv_saved = abap_false.
@@ -741,6 +753,4 @@ CLASS /eacm/f65_job IMPLEMENTATION.
                  iv_message = log_error->get_text( ) ).
     ENDTRY.
   ENDMETHOD.
-
 ENDCLASS.
-

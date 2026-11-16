@@ -13,7 +13,7 @@ ENDCLASS.
 
 
 
-CLASS /eacm/cl_fill_bp_cache IMPLEMENTATION.
+CLASS /EACM/CL_FILL_BP_CACHE IMPLEMENTATION.
 
 
   METHOD if_apj_rt_run~execute.

@@ -11,16 +11,12 @@ define view entity /EACM/C_FACPOS
   key Zcspv,
   key Mwskz,
   key Kalsm,
-
   @Semantics.amount.currencyCode: 'Waerk'
   Ziprv,
-
   Msatz,
-
   @Semantics.amount.currencyCode: 'Waerk'
   Ziprvvs,
-
   Waerk,
-
+  Zdesc,
   _Zprim : redirected to parent /EACM/C_ZPRIM
 }

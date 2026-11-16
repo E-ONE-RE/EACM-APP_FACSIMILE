@@ -149,7 +149,7 @@ ENDCLASS.
 
 
 
-CLASS /eacm/cl_facsimile IMPLEMENTATION.
+CLASS /EACM/CL_FACSIMILE IMPLEMENTATION.
 
 
   METHOD generate.
@@ -2526,6 +2526,7 @@ CLASS /eacm/cl_facsimile IMPLEMENTATION.
     ENDIF.
   ENDMETHOD.
 
+
   METHOD is_period_enabled.
 
     DATA(lv_month) = gv_competence+4(2).
@@ -2551,6 +2552,7 @@ CLASS /eacm/cl_facsimile IMPLEMENTATION.
 
   ENDMETHOD.
 
+
   METHOD load_periodicity_cache.
     CLEAR mt_zpr06.
 
@@ -2559,5 +2561,4 @@ CLASS /eacm/cl_facsimile IMPLEMENTATION.
       WHERE bukrs IN @gr_bukrs
       INTO TABLE @mt_zpr06.
   ENDMETHOD.
-
 ENDCLASS.

@@ -43,7 +43,9 @@ CLASS /eacm/cl_fac_mail_job DEFINITION
 ENDCLASS.
 
 
-CLASS /eacm/cl_fac_mail_job IMPLEMENTATION.
+
+CLASS /EACM/CL_FAC_MAIL_JOB IMPLEMENTATION.
+
 
   METHOD if_apj_rt_run~execute.
 
@@ -410,5 +412,4 @@ CLASS /eacm/cl_fac_mail_job IMPLEMENTATION.
     COMMIT WORK AND WAIT.
 
   ENDMETHOD.
-
 ENDCLASS.

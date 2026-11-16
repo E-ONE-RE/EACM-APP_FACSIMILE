@@ -42,7 +42,7 @@ ENDCLASS.
 
 
 
-CLASS /eacm/facjob IMPLEMENTATION.
+CLASS /EACM/FACJOB IMPLEMENTATION.
 
 
   METHOD generate_and_store_run.
@@ -205,6 +205,7 @@ CLASS /eacm/facjob IMPLEMENTATION.
 
   ENDMETHOD.
 
+
   METHOD if_apj_rt_run~execute.
 
     IF p_zidfs IS INITIAL.
@@ -215,6 +216,7 @@ CLASS /eacm/facjob IMPLEMENTATION.
     ENDIF.
 
   ENDMETHOD.
+
 
   METHOD facsimili_zprim_dett.
 
@@ -274,7 +276,7 @@ CLASS /eacm/facjob IMPLEMENTATION.
               iv_gjahr = ls_zprim-gjahr
               iv_zidfs = ls_zprim-zidfs
             ).
-          CATCH cx_fp_fdp_error cx_fp_form_reader cx_fp_ads_util.
+          CATCH cx_fp_fdp_error cx_fp_form_reader cx_fp_ads_util /eacm/cx_facdett_pdf.
             "handle exception
             UPDATE /eacm/zprim
             SET file_name_d = @space
@@ -288,5 +290,4 @@ CLASS /eacm/facjob IMPLEMENTATION.
     ENDIF.
 
   ENDMETHOD.
-
 ENDCLASS.

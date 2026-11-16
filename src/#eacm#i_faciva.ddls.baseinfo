@@ -3,7 +3,8 @@
 {
 "FROM":
 [
-"/EACM/FACIVA"
+"/EACM/FACIVA",
+"/EACM/T_TAXRATE"
 ],
 "ASSOCIATED":
 [
