@@ -31,12 +31,16 @@ define view entity /EACM/I_FACDET_IMPDIV
   key dp.zidrg,
       dp.bukrs,
       dp.gjahr,
-      
+
       im.zidfs,
       im.zamcf,
 
-      do.kunrg,
+      case when do.ecc_customer <> ''
+      then do.ecc_customer
+      else do.kunrg
+      end      as Kunrg,
       do.vbtyp,
+      do.fkdat,
       do.bldat,
       do.z_zwaer, //Valuta società
       do.ztprv,
@@ -99,6 +103,7 @@ define view entity /EACM/I_FACDET_IMPDIV
 }
 where
       dp.zidfs <> '0000'
+  and dp.zstre <> 'D'
 
 //  and dp.zidfs =  '0674'
 //  and dp.zamcf =  '202602' //928IT20

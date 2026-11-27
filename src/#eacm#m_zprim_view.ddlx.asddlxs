@@ -5,9 +5,25 @@
   title: { value: 'Zidfs' }
 }
 
+//@UI.presentationVariant: [
+//  {
+//    qualifier: 'FacsimiliPV',
+//    visualizations: [
+//      {
+//        type: #AS_LINEITEM
+//      }
+//    ]
+//  }
+//]
 @UI.presentationVariant: [
   {
     qualifier: 'FacsimiliPV',
+
+    requestAtLeast: [
+      'FileName',
+      'FileNameD'
+    ],
+
     visualizations: [
       {
         type: #AS_LINEITEM
@@ -245,11 +261,11 @@ annotate entity /EACM/C_ZPRIM_VIEW with
   //    Sgtxt,
   //    Ibelnr,
 
-  @UI.hidden: true
+  @UI.hidden: false
   FileName;
   @UI.lineItem: [{ position: 101, label: 'Facsimile'} ]
   Attachment;
-  @UI.hidden: true
+  @UI.hidden: false
   FileNameD;
   @UI.hidden: false
   //  @UI.lineItem: [{ position: 102 }]

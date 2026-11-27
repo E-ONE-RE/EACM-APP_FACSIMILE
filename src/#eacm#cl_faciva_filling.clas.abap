@@ -5,20 +5,26 @@ CLASS /eacm/cl_faciva_filling DEFINITION
 
   PUBLIC SECTION.
     INTERFACES if_apj_rt_run.
-    METHODS carica_faciva.
-    METHODS carica_clienti.
+    METHODS carica_ecc_customer.
+    METHODS ecc_customer_to_do.
+    METHODS fix_zwaersp.
   PROTECTED SECTION.
   PRIVATE SECTION.
+    METHODS carica_faciva.
+    METHODS carica_clienti.
 ENDCLASS.
 
 
 
-CLASS /EACM/CL_FACIVA_FILLING IMPLEMENTATION.
+CLASS /eacm/cl_faciva_filling IMPLEMENTATION.
 
 
   METHOD if_apj_rt_run~execute.
-    carica_faciva( ).
-    carica_clienti( ).
+*    carica_faciva( ).
+*    carica_clienti( ).
+    carica_ecc_customer( ).
+    ecc_customer_to_do( ).
+    fix_zwaersp( ).
   ENDMETHOD.
 
 
@@ -101,4 +107,91 @@ CLASS /EACM/CL_FACIVA_FILLING IMPLEMENTATION.
     ENDLOOP.
 
   ENDMETHOD.
+
+  METHOD carica_ecc_customer.
+    CONSTANTS lc_test TYPE abap_bool VALUE abap_true.
+
+    DATA lv_updated TYPE i VALUE 0.
+
+    " Seleziona i BP con ECC_CUSTOMER vuoto e una corrispondenza univoca.
+    SELECT b~business_partner,
+           MIN( t~kunnr_sender ) AS ecc_customer
+      FROM /eacm/bp_cache AS b
+      INNER JOIN /eacm/zzbsctrans AS t
+        ON t~kunnr = b~business_partner
+      WHERE ( b~ecc_customer = ' '
+              OR b~ecc_customer IS NULL )
+        AND t~kunnr <> ' '
+        AND t~kunnr_sender <> ' '
+      GROUP BY b~business_partner
+      HAVING COUNT( DISTINCT t~kunnr_sender ) = 1
+      INTO TABLE @DATA(lt_updates).
+
+*    out->write( |Record da aggiornare: { lines( lt_updates ) }| ).
+*
+*    IF lc_test = abap_true.
+*      out->write( 'Modalita test: nessuna modifica eseguita.' ).
+*      out->write( lt_updates ).
+*      RETURN.
+*    ENDIF.
+
+    TRY.
+
+        LOOP AT lt_updates INTO DATA(ls_update).
+
+          " Modifica solo ECC_CUSTOMER.
+          " Ricontrolla che sia ancora vuoto al momento della scrittura.
+          UPDATE /eacm/bp_cache
+            SET ecc_customer = @ls_update-ecc_customer
+            WHERE business_partner = @ls_update-business_partner
+              AND ( ecc_customer = ' '
+                    OR ecc_customer IS NULL ).
+
+          lv_updated = lv_updated + sy-dbcnt.
+
+        ENDLOOP.
+
+        COMMIT WORK.
+
+*        out->write( |Record effettivamente aggiornati: { lv_updated }| ).
+
+      CATCH cx_sy_open_sql_db INTO DATA(lx_sql).
+
+        ROLLBACK WORK.
+
+*        out->write( 'Aggiornamento annullato per errore SQL.' ).
+*        out->write( lx_sql->get_text( ) ).
+
+    ENDTRY.
+
+  ENDMETHOD.
+
+
+  METHOD ecc_customer_to_do.
+    SELECT FROM /eacm/bp_cache
+    FIELDS business_partner, ecc_customer
+    WHERE ecc_customer <> @space
+    INTO TABLE @DATA(lt_bp).
+
+    TRY.
+        LOOP AT lt_bp INTO DATA(ls_bp).
+          UPDATE /eacm/prdo
+          SET ecc_customer = @ls_bp-ecc_customer
+          WHERE kunrg = @ls_bp-business_partner
+          AND ecc_customer = @space.
+        ENDLOOP.
+
+        COMMIT WORK.
+      CATCH cx_sy_open_sql_db INTO DATA(lx_sql).
+        ROLLBACK WORK.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD fix_zwaersp.
+    UPDATE /eacm/zprdp
+    SET zwaersp = 'EUR', zkurrfp = 1
+    WHERE zidfs <> 0.
+  ENDMETHOD.
+
 ENDCLASS.

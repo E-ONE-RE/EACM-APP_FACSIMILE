@@ -1,0 +1,34 @@
+{
+  "formatVersion": "2",
+  "header": {
+    "description": "{{appDescription}}",
+    "originalLanguage": "en",
+    "abapLanguageVersion": "cloudDevelopment"
+  },
+  "generalInformation": {
+    "appType": "ui5",
+    "catalogId": "SAP_TC_UI5_REPO_UIAD",
+    "targetMappingTitle": "Business partner"
+  },
+  "ui5AppDetails": {
+    "appId": "eacm.bp_cache"
+  },
+  "navigation": {
+    "targetMappingId": "/EACM/BP_CACHE_UI5R_TM",
+    "semanticObject": "ZEACM_BP_CACHE",
+    "action": "manage",
+    "desktop": true,
+    "tablet": true,
+    "phone": true
+  },
+  "tiles": [
+    {
+      "id": "/EACM/BP_CACHE_UI5R_AL",
+      "tileType": "static",
+      "isDefault": true,
+      "standard": {
+        "title": "Business partner"
+      }
+    }
+  ]
+}

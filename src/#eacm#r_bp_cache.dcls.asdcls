@@ -1,0 +1,6 @@
+@EndUserText.label: '/EACM/R_BP_CACHE'
+@MappingRole: true
+define role /EACM/R_BP_CACHE {
+  grant select on /EACM/R_BP_CACHE
+  where TRUE;
+}

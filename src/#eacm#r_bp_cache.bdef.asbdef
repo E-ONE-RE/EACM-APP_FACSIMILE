@@ -1,0 +1,60 @@
+managed implementation in class /EACM/BP_R_BP_CACHE unique;
+strict ( 2 );
+with draft;
+extensible;
+define behavior for /EACM/R_BP_CACHE alias /eacm/rBpCache
+persistent table /EACM/BP_CACHE
+extensible
+draft table /EACM/BP_CACHE_D
+etag master LocalLastChanged
+lock master total etag Changedat
+authorization master( global )
+{
+  field ( mandatory : create )
+   BusinessPartner;
+
+  field ( readonly )
+   LocalLastChanged,
+   Createdby,
+   Createdat,
+   Changedby,
+   Changedat;
+
+  field ( readonly : update )
+   BusinessPartner;
+
+
+  create;
+  update;
+  delete;
+
+  draft action Activate optimized;
+  draft action Discard;
+  draft action Edit;
+  draft action Resume;
+  draft determine action Prepare;
+
+  mapping for /EACM/BP_CACHE corresponding extensible
+  {
+    BusinessPartner = BUSINESS_PARTNER;
+    FirstName = FIRST_NAME;
+    LastName = LAST_NAME;
+    Land1 = LAND1;
+    City = CITY;
+    PostCode = POST_CODE;
+    Street = STREET;
+    HouseNum = HOUSE_NUM;
+    Region = REGION;
+    Stceg = STCEG;
+    Stcd1 = STCD1;
+    Stcd2 = STCD2;
+    LastChangeDate = LAST_CHANGE_DATE;
+    EccCustomer = ECC_CUSTOMER;
+    LocalLastChanged = LOCAL_LAST_CHANGED;
+    Createdby = CREATEDBY;
+    Createdat = CREATEDAT;
+    Changedby = CHANGEDBY;
+    Changedat = CHANGEDAT;
+  }
+
+}

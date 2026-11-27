@@ -5,12 +5,13 @@
 define view entity /EACM/I_FACDETT_CLI
   as select from /EACM/I_FACDETT_BASE
 
-  association to parent /EACM/I_FACDETT_MAIN as _Facs on  $projection.bukrs = _Facs.bukrs
-                                                      and $projection.zidfs = _Facs.zidfs
-                                                      and $projection.zamcf = _Facs.zamcf
+  association to parent /EACM/I_FACDETT_MAIN      as _Facs on  $projection.bukrs = _Facs.bukrs
+                                                           and $projection.zidfs = _Facs.zidfs
+                                                           and $projection.zamcf = _Facs.zamcf
 
 
-  composition [0..*] of /EACM/I_FACDETT_LIST as _Dettaglio
+  //  composition [0..*] of /EACM/I_FACDETT_LIST as _Dettaglio
+  composition [0..*] of /EACM/I_FACDETT_LIST_EASY as _Dettaglio
 
 {
 
@@ -24,9 +25,9 @@ define view entity /EACM/I_FACDETT_CLI
       @Semantics.amount.currencyCode: 'Waerkf'
       sum( zimppf ) as zimppf,
       @Semantics.amount.currencyCode: 'Waerkf'
-      sum( Rata )    as Rata,
+      sum( Rata )   as Rata,
       @Semantics.amount.currencyCode: 'Waerkf'
-      sum( ziprvf )  as ziprvf,
+      sum( ziprvf ) as ziprvf,
       _Facs,
       _Dettaglio
 

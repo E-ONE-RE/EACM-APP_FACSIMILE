@@ -190,7 +190,7 @@ CLASS /EACM/FACJOB IMPLEMENTATION.
               iv_gjahr = ls_zprim-gjahr
               iv_zidfs = ls_zprim-zidfs
             ).
-          CATCH cx_fp_fdp_error cx_fp_form_reader cx_fp_ads_util.
+          CATCH cx_fp_fdp_error cx_fp_form_reader cx_fp_ads_util /eacm/cx_facdett_pdf.
             "handle exception
             UPDATE /eacm/zprim
             SET file_name = @space
