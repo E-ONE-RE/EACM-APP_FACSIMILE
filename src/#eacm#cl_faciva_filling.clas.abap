@@ -7,11 +7,12 @@ CLASS /eacm/cl_faciva_filling DEFINITION
     INTERFACES if_apj_rt_run.
     METHODS carica_ecc_customer.
     METHODS ecc_customer_to_do.
-    METHODS fix_zwaersp.
+
   PROTECTED SECTION.
   PRIVATE SECTION.
     METHODS carica_faciva.
     METHODS carica_clienti.
+    METHODS fix_zwaersp.
 ENDCLASS.
 
 
@@ -24,7 +25,7 @@ CLASS /eacm/cl_faciva_filling IMPLEMENTATION.
 *    carica_clienti( ).
     carica_ecc_customer( ).
     ecc_customer_to_do( ).
-    fix_zwaersp( ).
+*    fix_zwaersp( ).
   ENDMETHOD.
 
 
@@ -144,8 +145,7 @@ CLASS /eacm/cl_faciva_filling IMPLEMENTATION.
           UPDATE /eacm/bp_cache
             SET ecc_customer = @ls_update-ecc_customer
             WHERE business_partner = @ls_update-business_partner
-              AND ( ecc_customer = ' '
-                    OR ecc_customer IS NULL ).
+              AND ecc_customer <> @ls_update-ecc_customer.
 
           lv_updated = lv_updated + sy-dbcnt.
 
@@ -175,10 +175,20 @@ CLASS /eacm/cl_faciva_filling IMPLEMENTATION.
 
     TRY.
         LOOP AT lt_bp INTO DATA(ls_bp).
+
+          "valorizzo il vecchio cliente per le stampe
           UPDATE /eacm/prdo
           SET ecc_customer = @ls_bp-ecc_customer
           WHERE kunrg = @ls_bp-business_partner
-          AND ecc_customer = @space.
+          AND ecc_customer <> @ls_bp-ecc_customer.
+
+          "valorizzo il nuovo cliente per il maturatore
+          UPDATE /eacm/prdo
+          SET knrza = @ls_bp-business_partner
+          WHERE knrza = @ls_bp-ecc_customer
+          AND gjahr BETWEEN 2025 AND 2026
+          AND zcanv <> @space.
+
         ENDLOOP.
 
         COMMIT WORK.

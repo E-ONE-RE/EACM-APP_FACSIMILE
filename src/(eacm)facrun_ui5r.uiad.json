@@ -1,14 +1,14 @@
 {
   "formatVersion": "2",
   "header": {
-    "description": "Facsimile generation",
-    "originalLanguage": "en",
+    "description": "Generazione facsimile",
+    "originalLanguage": "it",
     "abapLanguageVersion": "cloudDevelopment"
   },
   "generalInformation": {
     "appType": "ui5",
     "catalogId": "SAP_TC_UI5_REPO_UIAD",
-    "targetMappingTitle": "Facsimile generation"
+    "targetMappingTitle": "Generazione facsimile"
   },
   "ui5AppDetails": {
     "appId": "zfacrun"
@@ -27,8 +27,8 @@
       "tileType": "static",
       "isDefault": true,
       "standard": {
-        "title": "Facsimile generation",
-        "subtitle": "Facsimile generation"
+        "title": "Generazione facsimile",
+        "subtitle": "Generazione facsimile"
       }
     }
   ]

@@ -112,17 +112,15 @@ CLASS lhc_PRIM_I_RUN IMPLEMENTATION.
 
     gv_action = 'DELETE'.
 
-    DELETE gt_delete_run WHERE run_uuid <> space.
     LOOP AT keys INTO DATA(ls_key).
-*      READ TABLE gt_delete_run
-*        ASSIGNING FIELD-SYMBOL(<ls_buffer>)
-*        WITH KEY run_uuid = ls_key-RunUuid.
-*      IF sy-subrc <> 0.
-      APPEND VALUE #(
-        run_uuid = ls_key-RunUuid
-      ) TO gt_delete_run.
-*      ENDIF.
+      IF NOT line_exists(
+        gt_delete_run[ run_uuid = ls_key-RunUuid ] ).
+        APPEND VALUE #(
+          run_uuid = ls_key-RunUuid
+        ) TO gt_delete_run.
+      ENDIF.
     ENDLOOP.
+
   ENDMETHOD.
 
   METHOD read.

@@ -1,14 +1,14 @@
 {
   "formatVersion": "2",
   "header": {
-    "description": "Facsimile Management",
-    "originalLanguage": "en",
+    "description": "Visualizzazione facsimili",
+    "originalLanguage": "it",
     "abapLanguageVersion": "cloudDevelopment"
   },
   "generalInformation": {
     "appType": "ui5",
     "catalogId": "SAP_TC_UI5_REPO_UIAD",
-    "targetMappingTitle": "Facsimile Management"
+    "targetMappingTitle": "Visualizzazione facsimili"
   },
   "ui5AppDetails": {
     "appId": "eacm.facview"
@@ -27,8 +27,8 @@
       "tileType": "static",
       "isDefault": true,
       "standard": {
-        "title": "Facsimile Management",
-        "subtitle": "Facsimile Management"
+        "title": "Visualizzazione facsimili",
+        "subtitle": "Visualizzazione facsimili"
       }
     }
   ]

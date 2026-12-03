@@ -112,21 +112,21 @@ annotate view /EACM/C_BP_CACHE with
   Region;
   
   @UI.identification: [ {
-    position: 100 
+    position: 100, label: 'Partita IVA'
   } ]
   @UI.lineItem: [ {
-    position: 100 
+    position: 100 , label: 'Partita IVA'
   } ]
   @UI.selectionField: [ {
-    position: 100 
+    position: 100
   } ]
   Stceg;
   
   @UI.identification: [ {
-    position: 110 
+    position: 110 , label: 'Codice Fiscale'
   } ]
   @UI.lineItem: [ {
-    position: 110 
+    position: 110 , label: 'Codice Fiscale'
   } ]
   @UI.selectionField: [ {
     position: 110 
@@ -134,10 +134,10 @@ annotate view /EACM/C_BP_CACHE with
   Stcd1;
   
   @UI.identification: [ {
-    position: 120 
+    position: 120 , label: 'Partita IVA 2'
   } ]
   @UI.lineItem: [ {
-    position: 120 
+    position: 120 , label: 'Partita IVA 2'
   } ]
   @UI.selectionField: [ {
     position: 120 

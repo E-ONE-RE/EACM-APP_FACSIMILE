@@ -13,12 +13,13 @@ ENDCLASS.
 
 
 
-CLASS /EACM/CL_PRIM_I_RUN IMPLEMENTATION.
+CLASS /eacm/cl_prim_i_run IMPLEMENTATION.
 
 
   METHOD if_rap_query_provider~select.
 
-    IF io_request->is_data_requested( ) = abap_false.
+    IF io_request->is_data_requested( ) = abap_false
+       AND io_request->is_total_numb_of_rec_requested( ) = abap_false.
       RETURN.
     ENDIF.
 
@@ -45,6 +46,10 @@ CLASS /EACM/CL_PRIM_I_RUN IMPLEMENTATION.
     "------------------------------------------------------------
     DATA(lv_sql_filter) =
       io_request->get_filter( )->get_as_sql_string( ).
+
+    IF lv_sql_filter IS INITIAL.
+      lv_sql_filter = '1 = 1'.
+    ENDIF.
 
 *    DATA(lv_crdby) = cl_abap_context_info=>get_user_technical_name( ).
 *    DATA cl_fac TYPE REF TO /eacm/cl_facsimile.
@@ -105,6 +110,7 @@ CLASS /EACM/CL_PRIM_I_RUN IMPLEMENTATION.
     WHERE runuuid IN @lr_uuid
 *    AND runstatus = 'PROGRESS'
 *    AND createdby = @lv_crdby
+    AND (lv_sql_filter)
     ORDER BY (lv_sort_string)
     INTO TABLE @DATA(lt_zprim).
 
