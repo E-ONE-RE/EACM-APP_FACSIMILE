@@ -17,8 +17,11 @@ CLASS /eacm/cl_fill_bp_cache DEFINITION
     TYPES address TYPE abap_bool.
     TYPES fiscale TYPE abap_bool.
     TYPES END OF ty_bplog.
-    TYPES tt_bplog TYPE STANDARD TABLE OF ty_bplog
-        WITH EMPTY KEY.
+*    TYPES tt_bplog TYPE STANDARD TABLE OF ty_bplog
+**        WITH EMPTY KEY.
+*        WITH UNIQUE KEY business_partner.
+    TYPES tt_bplog TYPE SORTED TABLE OF ty_bplog
+                   WITH UNIQUE KEY business_partner.
 
     METHODS check_mapping
       CHANGING
@@ -79,155 +82,10 @@ CLASS /eacm/cl_fill_bp_cache IMPLEMENTATION.
     "verifica dati fiscali partner
     check_fiscaldata( CHANGING ct_bplog = lt_bplog ).
 
+    DELETE TABLE lt_bplog FROM VALUE #( business_partner = space ).
+
     "invio email
     send_mail( lt_bplog ).
-
-
-
-*    SELECT FROM /eacm/bp_cache                          "#EC CI_NOWHERE
-*    FIELDS *
-*    INTO TABLE @DATA(lt_bp_cache).
-*
-*    LOOP AT lt_bp_cache INTO DATA(ls_bp_cache).
-*      TRY.
-*          DATA(lo_api) = NEW /eacm/cl_api_business_partner( ).
-*          DATA(ls_address) = lo_api->read_with_addresses( ls_bp_cache-business_partner ).
-*          lo_api->close( ). CLEAR lo_api.
-*          IF ls_bp_cache-last_change_date = ls_address-bp-last_change_date OR ls_address IS INITIAL.
-*            CONTINUE.
-*          ENDIF.
-*          ls_bp_cache-first_name = ls_address-bp-first_name.
-*          ls_bp_cache-last_name = ls_address-bp-last_name.
-*          IF ls_bp_cache-first_name IS INITIAL AND ls_bp_cache-last_name IS INITIAL.
-*            ls_bp_cache-first_name = ls_address-bp-business_partner_name.
-*          ENDIF.
-*          ls_bp_cache-land1 = ls_address-addresses[ 1 ]-country.
-*          ls_bp_cache-city = ls_address-addresses[ 1 ]-city_name.
-*          ls_bp_cache-post_code = ls_address-addresses[ 1 ]-postal_code.
-*          ls_bp_cache-street = ls_address-addresses[ 1 ]-street_name.
-*          ls_bp_cache-house_num = ls_address-addresses[ 1 ]-house_number.
-*          ls_bp_cache-region = ls_address-addresses[ 1 ]-region.
-**          ls_bp_cache-stceg = ls_address-bp-.
-**          ls_bp_cache-stcd1 = .
-*          ls_bp_cache-last_change_date = ls_address-bp-last_change_date.
-*          "/TAX
-*          TRY.
-*              lo_api = NEW /eacm/cl_api_business_partner( ).
-*              DATA(ls_tax) = lo_api->read_with_tax_numbers( ls_bp_cache-business_partner ).
-*              lo_api->close( ). CLEAR lo_api.
-*            CATCH /eacm/cx_api_error INTO DATA(lx).
-*              DATA(msg) = lx->get_text( ).
-*              CONTINUE.
-*          ENDTRY.
-*          ls_bp_cache-stceg = ls_tax-vat_number.
-*          ls_bp_cache-stcd1 = ls_tax-tax_code.
-*          LOOP AT ls_tax-tax_numbers INTO DATA(ls_tax_number).
-*            CASE ls_tax_number-tax_type+2(1).
-*              WHEN '0'.
-*                IF ls_tax-vat_number IS INITIAL.
-*                  ls_bp_cache-stceg = ls_tax_number-tax_number.
-*                ENDIF.
-*              WHEN '1'.
-*                IF ls_tax-tax_code IS INITIAL.
-*                  ls_bp_cache-stcd1 = ls_tax_number-tax_number.
-*                ENDIF.
-*              WHEN '2'.
-*                ls_bp_cache-stcd2 = ls_tax_number-tax_number.
-*            ENDCASE.
-*          ENDLOOP.
-*          IF ls_bp_cache-stcd1 IS INITIAL.
-*            ls_bp_cache-stcd1 = ls_bp_cache-stceg.
-*          ENDIF.
-*          "\TAX
-*          MODIFY /eacm/bp_cache FROM  @ls_bp_cache.
-*        CATCH /eacm/cx_api_error INTO lx.
-*          msg = lx->get_text( ).
-*          CONTINUE.
-*      ENDTRY.
-*    ENDLOOP.
-*
-**    RETURN.
-***********************************************************************
-*    "Fornitori nuovi
-*    SELECT FROM /eacm/zpraa AS zpraa
-*    LEFT JOIN /eacm/bp_cache AS bp
-*    ON zpraa~lifnr = bp~business_partner
-*    FIELDS DISTINCT lifnr AS business_partner
-*    WHERE bp~business_partner IS NULL
-*    INTO TABLE @DATA(lt_bp).
-*
-*    "Clienti nuovi
-*    SELECT FROM /eacm/prdo AS do
-*    LEFT JOIN /eacm/bp_cache AS bp
-*    ON do~kunrg = bp~business_partner
-*    FIELDS DISTINCT kunrg AS business_partner
-*    WHERE bp~business_partner IS NULL
-*    APPENDING TABLE @lt_bp.
-*
-*    "Destinatari merci
-*    SELECT FROM /eacm/prdo AS do
-*    LEFT JOIN /eacm/bp_cache AS bp
-*    ON do~zdest = bp~business_partner
-*    FIELDS DISTINCT zdest AS business_partner
-*    WHERE bp~business_partner IS NULL
-*    APPENDING TABLE @lt_bp.
-*
-*    DELETE lt_bp WHERE business_partner = space.
-*    SORT lt_bp BY business_partner.
-*    DELETE ADJACENT DUPLICATES FROM lt_bp COMPARING business_partner.
-*
-**    DATA ls_bp_cache TYPE /eacm/bp_cache.
-*
-*    LOOP AT lt_bp INTO DATA(ls_bp).
-*      CLEAR ls_bp_cache.
-*
-*      TRY.
-*          lo_api = NEW /eacm/cl_api_business_partner( ).
-*          ls_address = lo_api->read_with_addresses( ls_bp-business_partner ).
-*          IF ls_address IS INITIAL.
-*            CONTINUE.
-*          ENDIF.
-*          ls_tax = NEW /eacm/cl_api_business_partner( )->read_with_tax_numbers( ls_bp-business_partner ).
-*          ls_bp_cache-business_partner = ls_bp-business_partner.
-*          ls_bp_cache-first_name = ls_address-bp-first_name.
-*          ls_bp_cache-last_name = ls_address-bp-last_name.
-*          ls_bp_cache-land1 = ls_address-addresses[ 1 ]-country.
-*          ls_bp_cache-city = ls_address-addresses[ 1 ]-city_name.
-*          ls_bp_cache-post_code = ls_address-addresses[ 1 ]-postal_code.
-*          ls_bp_cache-street = ls_address-addresses[ 1 ]-street_name.
-*          ls_bp_cache-house_num = ls_address-addresses[ 1 ]-house_number.
-*          ls_bp_cache-region = ls_address-addresses[ 1 ]-region.
-**          ls_bp_cache-stceg = ls_address-bp-.
-**          ls_bp_cache-stcd1 = .
-*          ls_bp_cache-last_change_date = ls_address-bp-last_change_date.
-*          "/TAX
-*          ls_bp_cache-stceg = ls_tax-vat_number.
-*          ls_bp_cache-stcd1 = ls_tax-tax_code.
-*          LOOP AT ls_tax-tax_numbers INTO ls_tax_number.
-*            CASE ls_tax_number-tax_type+2(1).
-*              WHEN '0'.
-*                IF ls_tax-vat_number IS INITIAL.
-*                  ls_bp_cache-stceg = ls_tax_number-tax_number.
-*                ENDIF.
-*              WHEN '1'.
-*                IF ls_tax-tax_code IS INITIAL.
-*                  ls_bp_cache-stcd1 = ls_tax_number-tax_number.
-*                ENDIF.
-*              WHEN '2'.
-*                ls_bp_cache-stcd2 = ls_tax_number-tax_number.
-*            ENDCASE.
-*          ENDLOOP.
-*          IF ls_bp_cache-stcd1 IS INITIAL.
-*            ls_bp_cache-stcd1 = ls_bp_cache-stceg.
-*          ENDIF.
-*          "\TAX
-*          INSERT /eacm/bp_cache FROM  @ls_bp_cache.
-*        CATCH /eacm/cx_api_error INTO lx.
-*          msg = lx->get_text( ).
-*          CONTINUE.
-*      ENDTRY.
-
-*    ENDLOOP.
 
   ENDMETHOD.
 
@@ -284,10 +142,10 @@ CLASS /eacm/cl_fill_bp_cache IMPLEMENTATION.
       IF sy-subrc = 0.
         <log>-name = abap_true.
       ELSE.
-        APPEND VALUE ty_bplog(
+        INSERT VALUE ty_bplog(
           business_partner = ls_bp-business_partner
           name             = abap_true
-        ) TO ct_bplog.
+        ) INTO TABLE ct_bplog.
       ENDIF.
 
     ENDLOOP.
@@ -309,10 +167,10 @@ CLASS /eacm/cl_fill_bp_cache IMPLEMENTATION.
       IF sy-subrc = 0.
         <log>-address = abap_true.
       ELSE.
-        APPEND VALUE ty_bplog(
+        INSERT VALUE ty_bplog(
           business_partner = ls_bp-business_partner
           address             = abap_true
-        ) TO ct_bplog.
+        ) INTO TABLE ct_bplog.
       ENDIF.
 
     ENDLOOP.
@@ -334,10 +192,10 @@ CLASS /eacm/cl_fill_bp_cache IMPLEMENTATION.
       IF sy-subrc = 0.
         <log>-fiscale = abap_true.
       ELSE.
-        APPEND VALUE ty_bplog(
+        INSERT VALUE ty_bplog(
           business_partner = ls_bp-business_partner
           fiscale             = abap_true
-        ) TO ct_bplog.
+        ) INTO TABLE ct_bplog.
       ENDIF.
 
     ENDLOOP.
@@ -510,6 +368,4 @@ CLASS /eacm/cl_fill_bp_cache IMPLEMENTATION.
       |</body></html>|.
 
   ENDMETHOD.
-
-
 ENDCLASS.

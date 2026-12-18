@@ -172,6 +172,9 @@ annotate entity /EACM/C_ZPRIM_VIEW with
   @UI.lineItem: [ { position: 50 } ]
   @UI.identification: [ { position: 50 } ]
   Zamcf;
+  @UI.lineItem: [ { position: 55 } ]
+  @UI.identification: [ { position: 55 } ]
+  Bldat;
   @UI.lineItem: [ { position: 70 } ]
   @UI.identification: [ { position: 60 } ]
   Waerk;
@@ -203,12 +206,7 @@ annotate entity /EACM/C_ZPRIM_VIEW with
   Zimrac;
   @UI.fieldGroup: [{ qualifier: 'tqRIT', position: 430 }]
   Qsatz;
-  //    Belnr,
-  //    Bldat,
-  //    Budat,
-  //    Zcont,
-  //    Zrich,
-  //    Zanticipo,
+
   @UI.selectionField: [{ position: 90 }]
   @Consumption.valueHelpDefinition: [
   {
@@ -259,7 +257,7 @@ annotate entity /EACM/C_ZPRIM_VIEW with
   //    @Semantics.amount.currencyCode : 'Waerk'
   //    Zimpant,
   //    Sgtxt,
-  //    Ibelnr,
+
 
   @UI.hidden: false
   FileName;
@@ -275,5 +273,19 @@ annotate entity /EACM/C_ZPRIM_VIEW with
   //    _Enasarco: redirected to composition child /EACM/C_ZPRFAC_VIEW,
   //    _IVA: redirected to composition child /EACM/C_FACIVA_VIEW,
   //    _Positions : redirected to composition child /EACM/C_FACSPOS_VIEW
+
+  @UI.lineItem: [ { position: 120 } ]
+  @UI.identification: [ { position: 120 } ]
+  Zanticipo;
+  @UI.lineItem: [ { position: 130 } ]
+  @UI.identification: [ { position: 130 } ]
+  Belnr;
+  @UI.lineItem: [ { position: 140 } ]
+  @UI.identification: [ { position: 140 } ]
+  Budat;
+  //    Zcont,
+  @UI.lineItem: [ { position: 150, label: 'Giroconto' } ]
+  @UI.identification: [ { position: 150, label: 'Giroconto' } ]
+  Ibelnr;
 
 }

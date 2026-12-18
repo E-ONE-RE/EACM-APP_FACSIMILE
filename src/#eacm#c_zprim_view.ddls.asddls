@@ -36,7 +36,8 @@ define root view entity /EACM/C_ZPRIM_VIEW
       Budat,
       Zcont,
       Zrich,
-      Zanticipo,
+      @EndUserText.label: 'Anticipo'
+      cast( Zanticipo as abap_boolean preserving type ) as Zanticipo,
       Zcdaz,
       Name1,
       Znzag,

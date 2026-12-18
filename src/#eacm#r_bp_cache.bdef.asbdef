@@ -3,30 +3,35 @@ strict ( 2 );
 with draft;
 extensible;
 define behavior for /EACM/R_BP_CACHE alias /eacm/rBpCache
-persistent table /EACM/BP_CACHE
+persistent table /eacm/bp_cache
 extensible
-draft table /EACM/BP_CACHE_D
+draft table /eacm/bp_cache_d
 etag master LocalLastChanged
 lock master total etag Changedat
-authorization master( global )
+authorization master ( global )
 {
   field ( mandatory : create )
-   BusinessPartner;
+  BusinessPartner;
 
   field ( readonly )
-   LocalLastChanged,
-   Createdby,
-   Createdat,
-   Changedby,
-   Changedat;
+  LocalLastChanged,
+  Createdby,
+  Createdat,
+  Changedby,
+  Changedat;
 
   field ( readonly : update )
-   BusinessPartner;
-
+  BusinessPartner;
 
   create;
   update;
   delete;
+
+  action ( authorization : update ) RefreshFromSAP;
+  side effects
+  {
+    action RefreshFromSAP affects $self;
+  }
 
   draft action Activate optimized;
   draft action Discard;
@@ -34,27 +39,27 @@ authorization master( global )
   draft action Resume;
   draft determine action Prepare;
 
-  mapping for /EACM/BP_CACHE corresponding extensible
-  {
-    BusinessPartner = BUSINESS_PARTNER;
-    FirstName = FIRST_NAME;
-    LastName = LAST_NAME;
-    Land1 = LAND1;
-    City = CITY;
-    PostCode = POST_CODE;
-    Street = STREET;
-    HouseNum = HOUSE_NUM;
-    Region = REGION;
-    Stceg = STCEG;
-    Stcd1 = STCD1;
-    Stcd2 = STCD2;
-    LastChangeDate = LAST_CHANGE_DATE;
-    EccCustomer = ECC_CUSTOMER;
-    LocalLastChanged = LOCAL_LAST_CHANGED;
-    Createdby = CREATEDBY;
-    Createdat = CREATEDAT;
-    Changedby = CHANGEDBY;
-    Changedat = CHANGEDAT;
-  }
+  mapping for /eacm/bp_cache corresponding extensible
+    {
+      BusinessPartner  = BUSINESS_PARTNER;
+      FirstName        = FIRST_NAME;
+      LastName         = LAST_NAME;
+      Land1            = LAND1;
+      City             = CITY;
+      PostCode         = POST_CODE;
+      Street           = STREET;
+      HouseNum         = HOUSE_NUM;
+      Region           = REGION;
+      Stceg            = STCEG;
+      Stcd1            = STCD1;
+      Stcd2            = STCD2;
+      LastChangeDate   = LAST_CHANGE_DATE;
+      EccCustomer      = ECC_CUSTOMER;
+      LocalLastChanged = LOCAL_LAST_CHANGED;
+      Createdby        = CREATEDBY;
+      Createdat        = CREATEDAT;
+      Changedby        = CHANGEDBY;
+      Changedat        = CHANGEDAT;
+    }
 
 }

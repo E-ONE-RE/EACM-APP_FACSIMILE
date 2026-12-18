@@ -71,7 +71,8 @@ CLASS /EACM/FACJOB IMPLEMENTATION.
       EXPORTING
         iv_xml_data   = lv_data
         iv_xdp_layout = ls_layout
-        iv_locale     = 'en_US'
+*        iv_locale     = 'en_US'
+        iv_locale     = 'it_IT'
       IMPORTING
         ev_pdf        = rv_pdf
     ).

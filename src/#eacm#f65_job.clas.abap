@@ -25,6 +25,9 @@ CLASS /eacm/f65_job DEFINITION
     " Tipi locali provvisori: sostituire con i tipi del modello applicativo.
     INTERFACES if_apj_rt_run.
 
+    "! <p class="shorttext synchronized">Tolleranza</p>
+    DATA gv_tolleranza TYPE i VALUE 0.
+
     TYPES:
       BEGIN OF ty_facsimile,
 *        facsimile_id TYPE c LENGTH 40,
@@ -49,11 +52,11 @@ CLASS /eacm/f65_job DEFINITION
         waerk     TYPE /eacm/zprim-waerk,
         ztotfs    TYPE /eacm/zprim-ztotfs,
         zimprv    TYPE /eacm/zprim-zimprv,
+        zimran    TYPE /eacm/zprim-zimran,
         belnr     TYPE /eacm/zprim-belnr,
 *        bldat     TYPE /eacm/zprim-bldat,
         budat     TYPE /eacm/zprim-budat,
         ibelnr    TYPE /eacm/zprim-ibelnr,
-
       END OF ty_facsimile,
       tt_facsimiles TYPE STANDARD TABLE OF ty_facsimile WITH KEY bukrs gjahr zidfs,
 
@@ -107,6 +110,17 @@ CLASS /eacm/f65_job DEFINITION
         error   TYPE c LENGTH 1 VALUE 'E',
       END OF severity.
 
+    TYPES: BEGIN OF ty_mismatch,
+             zidfs    TYPE /eacm/zprim-zidfs,
+             zamcf    TYPE /eacm/zprim-zamcf,
+             ztotfs   TYPE /eacm/zprim-ztotfs,
+             document TYPE /eacm/zprim-ibelnr,
+             amount   TYPE /eacm/zimprv,
+             budat    TYPE /eacm/zprim-budat,
+             waerk    TYPE /eacm/zprim-waerk,
+           END OF ty_mismatch,
+           tt_mismatch TYPE STANDARD TABLE OF ty_mismatch.
+
     METHODS run.
 
     " Da richiamare dall'azione nella videata di dettaglio.
@@ -131,7 +145,7 @@ CLASS /eacm/f65_job DEFINITION
   PRIVATE SECTION.
     DATA mt_log TYPE tt_log_entries.
     DATA mo_lock TYPE REF TO if_abap_lock_object.
-    DATA gv_tolleranza TYPE i VALUE 0.
+    DATA gt_mismatch TYPE tt_mismatch.
 
 *    CONSTANTS: BEGIN OF parameters,
 *                 document_type       TYPE c LENGTH 2 VALUE 'AU',
@@ -209,14 +223,19 @@ CLASS /eacm/f65_job DEFINITION
         iv_facsimile_id TYPE /eacm/zidfs OPTIONAL
         iv_competence   TYPE /eacm/zamcf OPTIONAL
         is_document     TYPE ty_document_key OPTIONAL.
+    METHODS send_mail.
+    METHODS build_html
+      RETURNING
+        VALUE(rv_html) TYPE string.
 ENDCLASS.
 
 
 
-CLASS /EACM/F65_JOB IMPLEMENTATION.
+CLASS /eacm/f65_job IMPLEMENTATION.
 
 
   METHOD if_apj_rt_run~execute.
+
     run( ).
     " TODO: dopo la configurazione dell'oggetto log, richiamare:
     " DATA(saved) = save_application_log(
@@ -236,12 +255,16 @@ CLASS /EACM/F65_JOB IMPLEMENTATION.
     add_log( iv_step = 'EXTRACTION' iv_severity = severity-info
              iv_message = |Facsimili selezionati: { lines( facsimiles ) }| ).
 
+    CLEAR gt_mismatch[].
+
     LOOP AT facsimiles INTO DATA(facsimile).
       process_facsimile( facsimile ).
     ENDLOOP.
 
+    send_mail( ).
+
     add_log( iv_step = 'END' iv_severity = severity-info
-             iv_message = `Fine esecuzione; verificare gli esiti nel log` ).
+             iv_message = `Fine elaborazione` ).
   ENDMETHOD.
 
 
@@ -287,15 +310,17 @@ CLASS /EACM/F65_JOB IMPLEMENTATION.
     ENDIF.
     IF iv_competence IS NOT INITIAL.
       lr_zamcf = VALUE #( ( sign = 'I' option = 'EQ' low = iv_competence high = '' ) ).
+    ELSE.
+      lr_zamcf = VALUE #( ( sign = 'I' option = 'GT' low = '202609' high = '' ) ).
     ENDIF.
 
     SELECT FROM /eacm/zprim
-    FIELDS bukrs, gjahr, zidfs, zamcf, zcdaz, lifnr, znzag, zanticipo, waerk, zimprv, ztotfs
+    FIELDS bukrs, gjahr, zidfs, zamcf, zcdaz, lifnr, znzag, zanticipo, waerk, zimprv, ztotfs, zimran
     WHERE zidfs IN  @lr_zidfs
     AND zamcf IN @lr_zamcf
     AND (
         zcont = @space "non contabilizzato
-        OR zrich = @abap_false "documento di match: pagamento non sbloccato
+*        OR zrich = @abap_false "documento di match: pagamento non sbloccato
     )
     INTO CORRESPONDING FIELDS OF TABLE @rt_facsimiles.
 
@@ -350,12 +375,12 @@ CLASS /EACM/F65_JOB IMPLEMENTATION.
     " 6. UPDATE_FACSIMILE per memorizzare il giroconto confermato.
 *    update_facsimile( ls_facsimile ).
 
-    " 7. UNBLOCK_MATCHED_DOCUMENT solo se importi esatti e giroconto confermato.
-    unblock_matched_document(
-          EXPORTING
-            is_match     = ls_match
-          CHANGING
-            cs_facsimile = ls_facsimile ).
+*    " 7. UNBLOCK_MATCHED_DOCUMENT solo se importi esatti e giroconto confermato.
+*    unblock_matched_document(
+*          EXPORTING
+*            is_match     = ls_match
+*          CHANGING
+*            cs_facsimile = ls_facsimile ).
 
     " 8. UPDATE_FACSIMILE per memorizzare lo sblocco confermato.
     update_facsimile( ls_facsimile ).
@@ -367,10 +392,10 @@ CLASS /EACM/F65_JOB IMPLEMENTATION.
     " Definire confini transazionali e recupero degli esiti incerti prima
     " di aggiungere COMMIT/ROLLBACK: dipendono dalle API e dal chiamante.
     " Il match resta nel contesto e nel log, non nei dati del facsimile.
-    add_log( iv_step = 'PROCESS' iv_severity = severity-warning
-             iv_facsimile_id = is_facsimile-zidfs
-             iv_competence = is_facsimile-zamcf
-             iv_message = `Bozza: logica applicativa non implementata` ).
+*    add_log( iv_step = 'PROCESS' iv_severity = severity-warning
+*             iv_facsimile_id = is_facsimile-zidfs
+*             iv_competence = is_facsimile-zamcf
+*             iv_message = `Bozza: logica applicativa non implementata` ).
   ENDMETHOD.
 
 
@@ -482,7 +507,10 @@ CLASS /EACM/F65_JOB IMPLEMENTATION.
         && |FiscalYear eq '{ is_facsimile-gjahr }' and |
         && `FinancialAccountType eq 'K' and `
         && |AssignmentReference eq '{ is_facsimile-zcdaz }{ is_facsimile-zamcf }' and |
-        && |Supplier eq '{ is_facsimile-lifnr }'|.
+*        && |Supplier eq '{ is_facsimile-lifnr }'|.
+        && |Supplier eq '{ is_facsimile-lifnr }' and |
+        && |DebitCreditCode eq 'H' and |
+        && |SpecialGLCode eq ''|.
 
     TRY.
         DATA(lo_api_acc) = NEW /eacm/cl_api_acct_doc_read( ).
@@ -503,13 +531,14 @@ CLASS /EACM/F65_JOB IMPLEMENTATION.
 
     CLEAR rs_match.
 
-    LOOP AT lt_documents INTO DATA(ls_document).
+    LOOP AT lt_documents INTO DATA(ls_document)
+    WHERE transaction_currency = is_facsimile-waerk.
 *        AmountInCompanyCodeCurrency    TYPE string,
 *        CompanyCodeCurrency            TYPE string,
 *        AmountInTransactionCurrency    TYPE string,
 *        TransactionCurrency            TYPE string,
       rs_match-match_count += 1.
-      IF ls_document-debit_credit_code = 'H'. "non è uno storno o una nota debito
+*      IF ls_document-debit_credit_code = 'H'. "non è uno storno o una nota debito
         DATA(lv_delta) = CONV decfloat34( is_facsimile-ztotfs ) + CONV decfloat34( ls_document-amount_in_trans_currency ).
         IF lv_delta <= gv_tolleranza.
           rs_match-document = ls_document-accounting_document.
@@ -517,8 +546,18 @@ CLASS /EACM/F65_JOB IMPLEMENTATION.
           rs_match-amount = ls_document-amount_in_trans_currency.
           rs_match-document_date = ls_document-document_date.
           rs_match-posting_date = ls_document-posting_date.
+        ELSE.
+          APPEND VALUE ty_mismatch(
+          zidfs    = is_facsimile-zidfs
+          zamcf    = is_facsimile-zamcf
+          ztotfs   = is_facsimile-ztotfs
+          document = ls_document-accounting_document
+          amount   = ls_document-amount_in_trans_currency
+          budat    = ls_document-posting_date
+          waerk    = ls_document-transaction_currency
+          ) TO gt_mismatch.
         ENDIF.
-      ENDIF.
+*      ENDIF.
     ENDLOOP.
 
     IF rs_match-match_count <> 0 AND rs_match-document IS INITIAL.
@@ -576,6 +615,25 @@ CLASS /EACM/F65_JOB IMPLEMENTATION.
     AND znzag = @cs_facsimile-znzag
     INTO @DATA(lv_blart).
 
+    "Profit center
+    DATA(lv_vkorg) = COND string(
+      WHEN strlen( cs_facsimile-zcdaz ) >= 4
+      THEN substring( val = cs_facsimile-zcdaz
+                      off = strlen( cs_facsimile-zcdaz ) - 4 )
+      ELSE cs_facsimile-zcdaz
+    ).
+    SELECT SINGLE FROM /eacm/zpr13
+    FIELDS kostl, prctr
+    WHERE vkorg = @lv_vkorg
+    AND zcdaz = @cs_facsimile-zcdaz
+    INTO @DATA(ls_zpr13).
+    IF sy-subrc <> 0.
+      SELECT SINGLE FROM /eacm/zpr13
+      FIELDS kostl, prctr
+      WHERE vkorg = @lv_vkorg
+      INTO @ls_zpr13.
+    ENDIF.
+
     CLEAR ls_request.
     ls_request-company_code = cs_facsimile-bukrs.
     ls_request-document_date = cl_abap_context_info=>get_system_date( ).
@@ -605,6 +663,8 @@ CLASS /EACM/F65_JOB IMPLEMENTATION.
       assignment_ref    = |{ cs_facsimile-zcdaz }{ cs_facsimile-zamcf }|
       supplier = cs_facsimile-lifnr
       special_gl_code = lv_special_gl
+*      tax_code = ls_parameters-mwskz
+*      profit_center = ls_zpr13-prctr
       ) TO ls_request-items.
 
     APPEND VALUE /eacm/cl_eacm_journal_post_api=>ty_gl_item(
@@ -613,7 +673,36 @@ CLASS /EACM/F65_JOB IMPLEMENTATION.
       currency_code     = cs_facsimile-waerk
       debit_credit_code = 'H'
       assignment_ref    = |{ cs_facsimile-zcdaz }{ cs_facsimile-zamcf }|
+      tax_code = ls_parameters-mwskz
+      profit_center = ls_zpr13-prctr
       ) TO ls_request-items.
+
+    IF cs_facsimile-zimran IS NOT INITIAL.
+      "anticipi
+      lv_account = ls_parameters-zcpan.
+      lv_special_gl = ls_parameters-zcpan_cs.
+      APPEND VALUE /eacm/cl_eacm_journal_post_api=>ty_gl_item(
+        gl_account        = cs_facsimile-lifnr
+        amount            = abs( cs_facsimile-zimran )
+        currency_code     = cs_facsimile-waerk
+        debit_credit_code = 'H'
+        assignment_ref    = |{ cs_facsimile-zcdaz }{ cs_facsimile-zamcf }|
+        supplier = cs_facsimile-lifnr
+        special_gl_code = lv_special_gl
+*        tax_code = ls_parameters-mwskz
+*        profit_center = ls_zpr13-prctr
+        ) TO ls_request-items.
+
+      APPEND VALUE /eacm/cl_eacm_journal_post_api=>ty_gl_item(
+        gl_account        = lv_account
+        amount            = abs( cs_facsimile-zimran )
+        currency_code     = cs_facsimile-waerk
+        debit_credit_code = 'S'
+        assignment_ref    = |{ cs_facsimile-zcdaz }{ cs_facsimile-zamcf }|
+        tax_code = ls_parameters-mwskz
+        profit_center = ls_zpr13-prctr
+        ) TO ls_request-items.
+    ENDIF.
 
 **********************************************************************
     DATA(ls_response) = NEW /eacm/cl_eacm_journal_post_api( )->post_journal_entry( ls_request ).
@@ -640,6 +729,15 @@ CLASS /EACM/F65_JOB IMPLEMENTATION.
         iv_facsimile_id = cs_facsimile-zidfs
         iv_competence   = cs_facsimile-zamcf
       ).
+      LOOP AT ls_response-message_details INTO DATA(ls_message).
+        add_log(
+          iv_step         = 'CREATE_TRANSFER_POSTING'
+          iv_severity     = severity-error
+          iv_message      = ls_message
+          iv_facsimile_id = cs_facsimile-zidfs
+          iv_competence   = cs_facsimile-zamcf
+        ).
+      ENDLOOP.
     ENDIF.
 
   ENDMETHOD.
@@ -670,6 +768,14 @@ CLASS /EACM/F65_JOB IMPLEMENTATION.
           AND zidfs = @is_facsimile-zidfs.
       IF sy-subrc = 0.
         rv_saved = abap_true.
+        add_log(
+          iv_step         = 'UPDATE_FACSIMILE'
+          iv_severity     = severity-info
+          iv_message      = |Aggiornato facsimile|
+          iv_facsimile_id = is_facsimile-zidfs
+          iv_competence   = is_facsimile-zamcf
+*          is_document     =
+        ).
       ELSE.
         MESSAGE ID sy-msgid TYPE sy-msgty NUMBER sy-msgno
             INTO FINAL(mtext)
@@ -753,4 +859,277 @@ CLASS /EACM/F65_JOB IMPLEMENTATION.
                  iv_message = log_error->get_text( ) ).
     ENDTRY.
   ENDMETHOD.
+
+  METHOD send_mail.
+
+    IF gt_mismatch[] IS INITIAL.
+      add_log( iv_step = 'SEND_MAIL' iv_severity = severity-info
+               iv_message = 'Nessuna corrispondenze errata' ).
+      RETURN.
+    ELSE.
+      add_log( iv_step = 'SEND_MAIL' iv_severity = severity-info
+               iv_message = |Corrispondenze errate: { lines( gt_mismatch ) }| ).
+    ENDIF.
+
+    SELECT SINGLE
+       send_mode,
+       recipient,
+       sender,
+       subject_prefix
+    FROM /eacm/a24mailc
+    WHERE config_id = 'GIROCONTO'
+    AND active = @abap_true
+    INTO @DATA(ls_config).
+    IF sy-subrc <> 0.
+      add_log( iv_step = 'SEND_MAIL' iv_severity = severity-warning
+               iv_message = 'Configurazione per invio mail GIROCONTO mancante' ).
+      RETURN.
+    ENDIF.
+
+**********************************************************************
+    TRY.
+        DATA(lo_mail) =
+          cl_bcs_mail_message=>create_instance( ).
+
+        IF ls_config-sender IS NOT INITIAL.
+          lo_mail->set_sender( CONV #( ls_config-sender ) ).
+        ENDIF.
+
+
+        DATA lt_recipients TYPE STANDARD TABLE OF string
+                           WITH EMPTY KEY.
+        DATA(lv_recipients) = CONV string( ls_config-recipient ).
+
+        SPLIT lv_recipients AT ';'
+          INTO TABLE lt_recipients.
+
+        DATA lv_recipient_count TYPE i.
+
+        LOOP AT lt_recipients INTO DATA(lv_recipient).
+
+          " Elimina eventuali spazi intorno all'indirizzo
+          CONDENSE lv_recipient.
+
+          IF lv_recipient IS INITIAL.
+            CONTINUE.
+          ENDIF.
+
+          lo_mail->add_recipient(
+            CONV #( lv_recipient )
+          ).
+
+          lv_recipient_count += 1.
+
+        ENDLOOP.
+
+        IF lv_recipient_count = 0.
+          add_log( iv_step = 'SEND_MAIL' iv_severity = severity-warning
+                   iv_message = 'Nessun destinatario email GIROCONTO configurato' ).
+          RETURN.
+        ENDIF.
+
+        DATA(lv_prefix) = COND string(
+          WHEN ls_config-subject_prefix IS INITIAL
+          THEN `[EACM GIROCONTO]`
+          ELSE CONV string( ls_config-subject_prefix ) ).
+        DATA(lv_subject) = |{ lv_prefix } - corrispondenze errate|.
+        lo_mail->set_subject( CONV #( lv_subject ) ).
+
+
+        DATA(lv_html) = build_html( ).
+
+        lo_mail->set_main(
+          cl_bcs_mail_textpart=>create_text_html(
+            lv_html ) ).
+
+        DATA(lo_status_monitor) = lo_mail->send( ).
+
+        lo_status_monitor->get_email_status(
+          IMPORTING
+            es_mail_status         = DATA(ls_mail_status)
+            et_recipients_statuses = DATA(lt_statuses) ).
+
+        " Controllo esito generale
+        IF ls_mail_status-send_status <> 'S'.
+
+          add_log(
+            iv_step     = 'SEND_MAIL'
+            iv_severity = COND #(
+              WHEN ls_mail_status-send_status = 'E'
+              THEN severity-error
+              ELSE severity-warning )
+            iv_message  = |Invio email GIROCONTO - | &&
+                          |{ ls_mail_status-status_message }| ).
+
+        ENDIF.
+
+        " Controllo esito per singolo destinatario
+        LOOP AT lt_statuses INTO DATA(ls_status)
+                            WHERE status <> 'S'.
+          add_log(
+            iv_step     = 'SEND_MAIL'
+            iv_severity = COND #(
+              WHEN ls_status-status = 'E'
+              THEN severity-error
+              ELSE severity-warning )
+            iv_message  = |Destinatario { ls_status-recipient } | &&
+                          |Stato { ls_status-status } - | &&
+                          |{ ls_status-status_response }| ).
+        ENDLOOP.
+
+      CATCH cx_bcs_mail INTO DATA(lx_mail).
+        add_log( iv_step = 'SEND_MAIL' iv_severity = severity-error
+                 iv_message = lx_mail->get_text( ) ).
+    ENDTRY.
+
+  ENDMETHOD.
+
+
+  METHOD build_html.
+
+    " Formattazione intestazione colonne
+    CONSTANTS c_th TYPE string VALUE
+      `<th scope="col" style="border:1px solid #b8cbdc;padding:9px;background-color:#e8f1fa;color:#163957;text-align:left;">`.
+
+    " Formattazione celle
+    CONSTANTS c_td TYPE string VALUE
+      `<td style="border:1px solid #cbd6e0;padding:8px;">`.
+
+    " Formattazione celle numeriche
+    CONSTANTS c_num TYPE string VALUE
+      `<td style="border:1px solid #cbd6e0;padding:8px;text-align:right;white-space:nowrap;">`.
+
+    " Formato italiano per importi e date
+    CONSTANTS c_it TYPE c LENGTH 3 VALUE 'IT'.
+
+    DATA lt_html TYPE STANDARD TABLE OF string WITH EMPTY KEY.
+
+    "------------------------------------------------------------
+    " Apertura HTML
+    "------------------------------------------------------------
+    APPEND `<!doctype html>` TO lt_html.
+    APPEND `<html lang="it">` TO lt_html.
+    APPEND `<head><meta charset="utf-8"></head>` TO lt_html.
+
+    APPEND `<body style="font-family:Arial,sans-serif;font-size:14px;color:#213446;">`
+      TO lt_html.
+
+    "------------------------------------------------------------
+    " Testo introduttivo
+    "------------------------------------------------------------
+    APPEND `<p>Il job di contabilizzazione facsimili ha registrato `
+        && `una mancata corrispondenza in SAP FI `
+        && `per i seguenti facsimili:</p>`
+      TO lt_html.
+
+    "------------------------------------------------------------
+    " Apertura tabella
+    "------------------------------------------------------------
+    APPEND `<table cellspacing="0" cellpadding="0" `
+        && `style="border-collapse:collapse;font:14px Arial,sans-serif;">`
+      TO lt_html.
+
+    "------------------------------------------------------------
+    " Intestazione colonne
+    "------------------------------------------------------------
+    APPEND `<thead><tr>` TO lt_html.
+
+    APPEND c_th && `Numero facsimile</th>`
+      TO lt_html.
+
+    APPEND c_th && `Competenza facsimile</th>`
+      TO lt_html.
+
+    APPEND c_th && `Importo facsimile</th>`
+      TO lt_html.
+
+    APPEND c_th && `Numero documento SAP</th>`
+      TO lt_html.
+
+    APPEND c_th && `Importo documento SAP</th>`
+      TO lt_html.
+
+    APPEND c_th && `Data registrazione doc.</th>`
+      TO lt_html.
+
+    APPEND `</tr></thead><tbody>` TO lt_html.
+
+    "------------------------------------------------------------
+    " Dettaglio facsimili
+    "------------------------------------------------------------
+    LOOP AT gt_mismatch ASSIGNING FIELD-SYMBOL(<m>).
+
+      DATA(lv_fs) = escape(
+        val    = |{ <m>-zidfs }|
+        format = cl_abap_format=>e_html_text ).
+
+      DATA(lv_comp) = escape(
+        val    = |{ <m>-zamcf }|
+        format = cl_abap_format=>e_html_text ).
+
+      DATA(lv_doc) = escape(
+        val    = |{ <m>-document }|
+        format = cl_abap_format=>e_html_text ).
+
+      DATA(lv_date) = COND string(
+        WHEN <m>-budat IS INITIAL
+        THEN ``
+        ELSE |{ <m>-budat COUNTRY = c_it }| ).
+
+      APPEND `<tr>` TO lt_html.
+
+      " Numero facsimile
+      APPEND c_td && lv_fs && `</td>`
+        TO lt_html.
+
+      " Competenza facsimile
+      APPEND c_td && lv_comp && `</td>`
+        TO lt_html.
+
+      " Importo facsimile
+      APPEND c_num
+          && |{ <m>-ztotfs DECIMALS = 2 COUNTRY = c_it }</td>|
+        TO lt_html.
+
+      " Numero documento SAP
+      APPEND c_td && lv_doc && `</td>`
+        TO lt_html.
+
+      " Importo documento SAP
+      APPEND c_num
+          && |{ <m>-amount DECIMALS = 2 COUNTRY = c_it }</td>|
+        TO lt_html.
+
+      " Data registrazione documento
+      APPEND c_td && lv_date && `</td>`
+        TO lt_html.
+
+      APPEND `</tr>` TO lt_html.
+
+    ENDLOOP.
+
+    "------------------------------------------------------------
+    " Chiusura tabella
+    "------------------------------------------------------------
+    APPEND `</tbody></table>` TO lt_html.
+
+    "------------------------------------------------------------
+    " Testo conclusivo
+    "------------------------------------------------------------
+    APPEND `<p style="font-size:12px;color:#526476;">`
+        && `Questo messaggio è generato automaticamente.`
+        && `</p>`
+      TO lt_html.
+
+    APPEND `</body></html>` TO lt_html.
+
+    "------------------------------------------------------------
+    " Restituzione HTML
+    "------------------------------------------------------------
+    rv_html = concat_lines_of(
+      table = lt_html
+      sep   = cl_abap_char_utilities=>cr_lf ).
+
+  ENDMETHOD.
+
 ENDCLASS.
